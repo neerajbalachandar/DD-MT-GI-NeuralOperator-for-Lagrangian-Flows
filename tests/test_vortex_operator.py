@@ -414,3 +414,62 @@ def test_ring_shape_and_rotation_helpers():
     torch.testing.assert_close(R @ R.T, torch.eye(3, dtype=torch.float64))
     assert abs(ring_shape(x @ R.T, gamma @ R.T, label, 0)["radius"] - 1.0) < 1e-9
     assert chamfer_distance(x, x @ R.T) < 0.01             # rotated ring = same set (dense ring)
+
+
+# ------------------------------------------------------------ revision switches (R2-R6)
+def test_cell_list_pairs_match_cdist_pairs():
+    from gino.model.vortex_operator import cell_list_pairs, radius_pairs
+    gen = torch.Generator().manual_seed(5)
+    x = torch.randn(700, 3, generator=gen) * 0.6
+    q = torch.randn(500, 3, generator=gen) * 0.8
+    for r in (0.05, 0.3, 1.0):
+        a = set(zip(*[t.tolist() for t in radius_pairs(q, x, r, method="cdist")]))
+        b = set(zip(*[t.tolist() for t in cell_list_pairs(q, x, r)]))
+        assert a == b and len(a) > 0
+
+
+def test_impulse_projection_restores_impulse_and_net_circulation():
+    from gino.model.vortex_operator import linear_impulse
+    gen = torch.Generator().manual_seed(6)
+    x, g, _ = _ring_particles(gen, dtype=torch.float64)
+    target = linear_impulse(x, g)
+    g_new = g * (1.0 + 0.05 * torch.randn(len(g), 1, generator=gen, dtype=torch.float64)) \
+        + 0.01 * torch.randn_like(g)
+    out = VortexGINO.project_impulse(x, g_new, target)
+    assert torch.allclose(linear_impulse(x, out), target, atol=1e-10, rtol=1e-10)
+    assert torch.allclose(out.sum(0), g_new.sum(0), atol=1e-10)
+    # the correction is small compared with the perturbation it removes
+    assert (out - g_new).norm() < (g_new - g).norm()
+
+
+def test_mean_encoder_and_absolute_frame_run():
+    gen = torch.Generator().manual_seed(7)
+    x, g, s = _ring_particles(gen)
+    m = _tiny_model(encoder_reduction="mean", frame="absolute", absolute_center=[0.0, 0.0, 0.0])
+    with torch.no_grad():
+        enc = m.encode(x, g, s)
+        u, J = m.decode(enc, x)
+    assert torch.isfinite(u).all() and torch.isfinite(J).all()
+    assert torch.allclose(enc["center"], torch.zeros(3))
+    # mean reduction: doubling every Gamma doubles the latent input, duplicating particles does not
+    nx, ny, nz = m.res
+    half, spacing = m.box(x.device, x.dtype)
+    idx = (x + half) / spacing
+    a = m.encoder(idx, g, s / spacing.mean(), m.res)
+    b = m.encoder(torch.cat((idx, idx)), torch.cat((g, g)), torch.cat((s, s)) / spacing.mean(), m.res)
+    assert torch.allclose(a, b, atol=1e-5)
+
+
+def test_exact_operator_matches_winckelmans_and_has_no_residual():
+    from gino.data.vortex_raw import winckelmans_velocity_jacobian
+    from gino.model.exact_operator import ExactVortexOperator
+    gen = torch.Generator().manual_seed(8)
+    x, g, s = _ring_particles(gen, dtype=torch.float64)
+    m = _tiny_model(relaxation={"enabled": True, "rlxf": 0.3, "per_interval": 4})
+    ex = ExactVortexOperator.from_model(m)
+    assert ex.substeps == m.substeps and ex.relaxation == m.relaxation and not ex.residual_enabled
+    u, J = ex.decode(ex.encode(x, g, s), x)
+    u2, J2 = winckelmans_velocity_jacobian(x, x, g, s)
+    assert torch.allclose(u, u2) and torch.allclose(J, J2)
+    xn, gn, aux = ex.step(x, g, s, float(m.dt_ref))
+    assert "residual" not in aux and torch.isfinite(xn).all() and torch.isfinite(gn).all()

@@ -242,7 +242,7 @@ class VortexTrainer:
         with torch.no_grad():
             dmin = torch.cat([torch.cdist(nodes[s:s + 8192], x).min(1).values for s in range(0, len(nodes), 8192)])
             near = dmin < float(self.cfg.get("near_particle_distance", 0.5))
-            centre = circulation_centroid(x, g)
+            centre = self.model.frame_center(x, g)      # latent-box centre (co-moving or absolute frame)
             half, _ = self.model.box(x.device, x.dtype)
             inbox = ((nodes - centre).abs() <= half).all(-1) & ~near
             pools = [torch.nonzero(near, as_tuple=True)[0], torch.nonzero(inbox, as_tuple=True)[0],

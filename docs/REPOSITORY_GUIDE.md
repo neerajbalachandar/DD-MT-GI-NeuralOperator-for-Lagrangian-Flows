@@ -161,3 +161,27 @@ Training / evaluation
 | `notebooks/visualize_results.ipynb` | Interactive result plots. |
 | `processed_data/` | Generated archive and merged intermediate frames; reproducible outputs, not source. |
 | `runs/` | Training checkpoints, resolved configs, histories, and evaluation artifacts; preserve as experiment outputs. |
+
+## Paper revision pipeline (`scripts/paper/`, December 2026)
+
+`bash scripts/paper/run_revision.sh` produces every run, table and figure requested by the revision
+instructions (runs R1-R7, plots P01-P19); outputs go to `runs/paper/` (`eval/`, `runs/`, `tables/`, `figures/`).
+
+| file | purpose |
+|---|---|
+| `scripts/paper/common.py` | case IDs T1-T8, V1-V4, S1-S2, O1-O4, G1; split colours; figure style; t* = 10 t; e_ring, pass-through events, VPT |
+| `scripts/paper/run_revision.sh` | driver (stages R1 R2 R3 R4 R5 R6 R7 tables figures; `CKPT`, `PAPER`, `STAGES` env vars) |
+| `scripts/paper/windowed_rollouts.py` | R5: 60-interval windows from frames 1, 11, 21, ..., model and exact operator |
+| `scripts/paper/timing.py` | R6: cost vs N (fixed and overlap-preserving sigma, cell list) and vs grid size M, model vs direct sum |
+| `scripts/paper/export_latents.py` | R7: FNO latents (S2, V3, V4) and V3-vs-V4 field/latent differences |
+| `scripts/paper/tables.py` | LaTeX `tab:tf_all`, `tab:rollout_all`, `tab:ablation` + `numbers.md` (values for every [X]) |
+| `scripts/paper/figures.py` | P01, P03-P14, P16-P19 (PDF + PNG) |
+
+Model / evaluator switches added for the ablations (defaults reproduce the trained model):
+`model.encoder_reduction: sum|mean`, `model.frame: comoving|absolute` (+ `absolute_center`),
+`model.residual: true|false`, `model.conservation.impulse` (projection restoring the linear impulse with a
+minimal |Gamma|-weighted, net-circulation-preserving correction), `vortex_operator.set_pair_search("cell")`
+(cell-list neighbour search, identical pairs); `gino/model/exact_operator.py` (`ExactVortexOperator`: direct
+Winckelmans u, J inside the unchanged `VortexGINO.step`, dGamma/dt = J^T Gamma, no residual);
+`evaluate_vortex.py --operator exact --no-residual --no-relaxation --impulse-projection
+--net-circulation-projection --pair-search cell --no-teacher-forced --save-trajectories`.

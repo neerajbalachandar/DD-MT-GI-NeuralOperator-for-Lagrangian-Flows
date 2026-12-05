@@ -94,7 +94,8 @@ N_SNAPSHOTS = 7                         # rollout particle snapshots stored in f
 # leapfrog_N320_d1p000_g1p000 (only the output grid is finer), so it says nothing about generalization.
 IN_REGIME_TEST = ("leapfrog_N160_d1p500_g1p000", "leapfrog_N320_d1p250_g1p000")
 OUT_OF_REGIME_PREFIXES = ("test_outside_regime", "test_temporal_sr")
-GROUPS = [("val", "(a) validation cases"),
+GROUPS = [("train", "(0) training cases"),
+          ("val", "(a) validation cases"),
           ("test_in_regime", "(b) in-regime test cases (" + ", ".join(IN_REGIME_TEST) + ")"),
           ("test_out_of_regime", "(c) out-of-regime test cases (test_outside_regime*, test_temporal_sr*)")]
 
@@ -274,7 +275,7 @@ def ring_note(name):
 
 
 def outside_box_fraction(model, x, gamma):
-    center = circulation_centroid(x, gamma)
+    center = model.frame_center(x, gamma) if hasattr(model, "frame_center") else circulation_centroid(x, gamma)
     half = torch.tensor(model.box_half, device=x.device, dtype=x.dtype)
     return float(((x - center).abs() > half).any(-1).float().mean())
 
@@ -1012,6 +1013,23 @@ def main():
     ap.add_argument("--diverge-spread", type=float, default=3.0,
                     help="rollout counts as diverged when the mean distance of a ring's particles from its "
                          "circulation centroid exceeds this multiple of its start value (then NaN)")
+    ap.add_argument("--operator", choices=("model", "exact"), default="model",
+                    help="'exact': replace the learned operator by direct Winckelmans Biot-Savart summation inside "
+                         "the same stepper (substeps, relaxation; dGamma/dt = J^T Gamma, no residual). The "
+                         "checkpoint still supplies the stepper settings.")
+    ap.add_argument("--no-residual", action="store_true", help="ablation: switch off the learned residual")
+    ap.add_argument("--no-relaxation", action="store_true", help="ablation: switch off the relaxation")
+    ap.add_argument("--net-circulation-projection", action="store_true",
+                    help="restore sum(Gamma) after every interval (also on if the checkpoint config enables it)")
+    ap.add_argument("--impulse-projection", action="store_true",
+                    help="restore the linear impulse 1/2 sum x x Gamma of the initial state after every interval")
+    ap.add_argument("--pair-search", choices=("cdist", "cell"), default=None,
+                    help="near-field neighbour search (identical pairs; 'cell' = cell list)")
+    ap.add_argument("--no-teacher-forced", action="store_true",
+                    help="skip teacher-forced metrics (rollout-only runs; TF entries are NaN)")
+    ap.add_argument("--save-trajectories", action="store_true",
+                    help="write <out>/trajectories/<case>.npz with every rolled-out particle position (float32), "
+                         "the true positions and the ring labels (for the paper snapshot figures)")
     ap.add_argument("--exact-pairs", action="store_true",
                     help="no-op (kept for compatibility): the model's neighbour search is already fast and exact")
     ap.add_argument("--replot", default=None, metavar="EVAL_DIR",
@@ -1034,6 +1052,19 @@ def main():
     ck = torch.load(ck_path, map_location=device, weights_only=False)
     model = VortexGINO(ck["model_config"]).to(device)
     model.load_state_dict(ck["model_state_dict"])          # drops neuralop's '_metadata' itself
+    if args.pair_search:
+        vo.set_pair_search(args.pair_search)
+    if args.operator == "exact":
+        from gino.model.exact_operator import ExactVortexOperator
+        model = ExactVortexOperator.from_model(model)
+    if args.no_residual:
+        model.residual_enabled = False
+    if args.no_relaxation:
+        model.relaxation["enabled"] = False
+    if args.net_circulation_projection:
+        model.conservation["net_circulation"] = True
+    if args.impulse_projection:
+        model.conservation["impulse"] = True
     model.eval()
     train_cfg = ck.get("train_config") or {}
     integrator = args.integrator or train_cfg.get("integrator", "rk4")
@@ -1072,10 +1103,20 @@ def main():
                "n_rings": n_rings, "dt_mean": float(case.dt.mean())}
         if group == "seen_ic_field_sr_check":
             res["note"] = vp.SEEN_IC_NOTE
-        res["teacher_forced"] = teacher_forced(model, case, frames, device)
+        if args.no_teacher_forced:
+            res["teacher_forced"] = {k: [float("nan")] * len(frames) for k in TF_KEYS}
+            res["teacher_forced"].update(frames=list(frames), time=[float(case.time[t]) for t in frames])
+        else:
+            res["teacher_forced"] = teacher_forced(model, case, frames, device)
         ro, x_hist, g_hist = rollout(model, case, start, steps, args.field_every, integrator, device,
                                      labels, n_rings, crit, substeps)
         ro["ring_desc"] = ring_descriptions(case, labels, n_rings)
+        if args.save_trajectories:
+            (out / "trajectories").mkdir(exist_ok=True)
+            np.savez_compressed(out / "trajectories" / f"{case.name}.npz", x_pred=x_hist.astype(np.float32),
+                                x_true=case.x[start:start + steps + 1].cpu().numpy().astype(np.float32),
+                                labels=np.asarray(labels.cpu() if torch.is_tensor(labels) else labels),
+                                time=np.asarray(ro["time"]), start=start)
         res["rollout"] = ro
         row = summarize(res)
         rows.append(row)
@@ -1106,6 +1147,9 @@ def main():
             if (ck_path.parent / "history.json").is_file() else None,
             "horizons": list(HORIZONS),
             "integrator": integrator, "substeps": substeps, "gamma_dynamics": model.gamma_dynamics,
+            "operator": args.operator, "residual": bool(getattr(model, "residual_enabled", True)),
+            "relaxation": dict(model.relaxation), "conservation": dict(model.conservation),
+            "frame": getattr(model, "frame", "comoving"),
             "start_frame": args.start_frame, "field_every": args.field_every,
             "quick": args.quick, "box_half_extent": model.box_half, "divergence_criteria": crit,
             "groups": {g: lab for g, lab in GROUPS},

@@ -39,6 +39,11 @@ def circulation_centroid(x: torch.Tensor, gamma: torch.Tensor) -> torch.Tensor:
     return (w * x).sum(0) / w.sum().clamp_min(1e-12)
 
 
+def linear_impulse(x: torch.Tensor, gamma: torch.Tensor) -> torch.Tensor:
+    """Linear impulse I = 1/2 sum_p x_p x Gamma_p (Saffman 1992)."""
+    return 0.5 * torch.cross(x, gamma, dim=-1).sum(0)
+
+
 def fourier_features(x: torch.Tensor, n_freq: int) -> torch.Tensor:
     if n_freq <= 0:
         return x
@@ -64,7 +69,21 @@ _LEVI[0, 1, 2] = _LEVI[1, 2, 0] = _LEVI[2, 0, 1] = 1.0
 _LEVI[0, 2, 1] = _LEVI[2, 1, 0] = _LEVI[1, 0, 2] = -1.0
 
 
-def radius_pairs(queries: torch.Tensor, sources: torch.Tensor, radius: float, chunk: int = 8192):
+# Neighbour search used by the near-field kernel: "cdist" (bbox prefilter + chunked cdist; O(Q N), the
+# default used for training) or "cell" (uniform cell list; O(Q n_nb), used for the large-N timing study).
+# Both return exactly the same pair set (same exact-distance test), in a different order.
+PAIR_SEARCH = "cdist"
+
+
+def set_pair_search(method: str) -> None:
+    global PAIR_SEARCH
+    if method not in ("cdist", "cell"):
+        raise ValueError(f"unknown pair search {method!r}")
+    PAIR_SEARCH = method
+
+
+def radius_pairs(queries: torch.Tensor, sources: torch.Tensor, radius: float, chunk: int = 8192,
+                 method: str | None = None):
     """All (query, source) index pairs closer than ``radius`` (no gradient).
 
     Queries outside the source bounding box (grown by ``radius``) are skipped, candidates
@@ -72,6 +91,8 @@ def radius_pairs(queries: torch.Tensor, sources: torch.Tensor, radius: float, ch
     decided by the exact difference norm.  The final pair set is therefore bitwise
     reproducible, which activation checkpointing requires when it recomputes a step.
     """
+    if (method or PAIR_SEARCH) == "cell":
+        return cell_list_pairs(queries, sources, radius)
     with torch.no_grad():
         lo = sources.min(0).values - radius
         hi = sources.max(0).values + radius
@@ -87,6 +108,52 @@ def radius_pairs(queries: torch.Tensor, sources: torch.Tensor, radius: float, ch
             sj.append(j[keep])
     if not qi:
         e = torch.zeros(0, dtype=torch.long, device=queries.device)
+        return e, e
+    return torch.cat(qi), torch.cat(sj)
+
+
+def cell_list_pairs(queries: torch.Tensor, sources: torch.Tensor, radius: float, max_pairs: int = 1 << 25):
+    """Cell-list version of :func:`radius_pairs` (cells of side ``radius``, 27 neighbour cells).
+
+    Cost O(Q + N + candidate pairs) instead of O(Q N); the pair set is identical (same exact test).
+    """
+    dev = queries.device
+    with torch.no_grad():
+        lo = sources.min(0).values - radius
+        hi = sources.max(0).values + radius
+        near = torch.nonzero(((queries >= lo) & (queries <= hi)).all(-1), as_tuple=True)[0]
+        dims = ((hi - lo) / radius).floor().long() + 1
+        sc = ((sources - lo) / radius).floor().long().clamp_min(0)
+        sc = torch.minimum(sc, dims - 1)
+        shash = (sc[:, 2] * dims[1] + sc[:, 1]) * dims[0] + sc[:, 0]
+        shash_sorted, order = torch.sort(shash)
+        offs = torch.stack(torch.meshgrid(*[torch.arange(-1, 2, device=dev)] * 3, indexing="ij"), -1).reshape(-1, 3)
+        qi, sj = [], []
+        # chunk the queries so that the candidate list stays below ~max_pairs entries
+        per_q = max(1.0, 27.0 * len(sources) / float(dims.prod()))
+        qchunk = max(1024, int(max_pairs / per_q))
+        for start in range(0, len(near), qchunk):
+            idx = near[start:start + qchunk]
+            qc = ((queries[idx] - lo) / radius).floor().long()
+            for off in offs:
+                nc = qc + off
+                ok = ((nc >= 0) & (nc < dims)).all(-1)
+                h = (nc[:, 2] * dims[1] + nc[:, 1]) * dims[0] + nc[:, 0]
+                a = torch.searchsorted(shash_sorted, h, right=False)
+                b = torch.searchsorted(shash_sorted, h, right=True)
+                cnt = torch.where(ok, b - a, torch.zeros_like(a))
+                total = int(cnt.sum())
+                if total == 0:
+                    continue
+                rep_q = torch.repeat_interleave(idx, cnt)
+                first = torch.repeat_interleave(a, cnt)
+                base = torch.repeat_interleave(torch.cumsum(cnt, 0) - cnt, cnt)
+                src = order[first + torch.arange(total, device=dev) - base]
+                keep = (queries[rep_q] - sources[src]).norm(dim=-1) < radius
+                qi.append(rep_q[keep])
+                sj.append(src[keep])
+    if not qi:
+        e = torch.zeros(0, dtype=torch.long, device=dev)
         return e, e
     return torch.cat(qi), torch.cat(sj)
 
@@ -145,9 +212,14 @@ class NearFieldKernel(nn.Module):
 class StencilEncoder(nn.Module):
     """Learned particle-to-grid deposition (Gamma-linear, summed over particles)."""
 
-    def __init__(self, channels: int, hidden: int = 64):
+    def __init__(self, channels: int, hidden: int = 64, reduction: str = "sum"):
         super().__init__()
         self.channels = channels
+        # "sum" (default): Gamma-linear superposition, resolution invariant.  "mean": divide each node by
+        # the number of contributing particles (legacy GNO-style mean aggregation; ablation only).
+        if reduction not in ("sum", "mean"):
+            raise ValueError(f"unknown encoder reduction {reduction!r}")
+        self.reduction = reduction
         self.kernel = _mlp([4, hidden, hidden, 3 * channels])
         offs = torch.stack(torch.meshgrid(*[torch.arange(-1, 2)] * 3, indexing="ij"), -1).reshape(-1, 3)
         self.register_buffer("offsets", offs)  # (dx, dy, dz) node offsets
@@ -168,6 +240,11 @@ class StencilEncoder(nn.Module):
         flat = torch.where(valid, flat, torch.zeros_like(flat))
         grid = msg.new_zeros(nx * ny * nz, self.channels)
         grid.index_add_(0, flat.reshape(-1), msg.reshape(-1, self.channels))
+        if self.reduction == "mean":
+            contrib = ((window > 0) & valid).to(msg.dtype)
+            count = msg.new_zeros(nx * ny * nz)
+            count.index_add_(0, flat.reshape(-1), contrib.reshape(-1))
+            grid = grid / count.clamp_min(1.0).unsqueeze(-1)
         return grid.t().reshape(self.channels, nz, ny, nx)
 
 
@@ -181,7 +258,16 @@ class VortexGINO(nn.Module):
         width = int(cfg.get("hidden_channels", 64))
         enc_c = int(cfg.get("encoder_channels", 32))
         self.n_freq = int(cfg.get("query_fourier_frequencies", 3))
-        self.encoder = StencilEncoder(enc_c, int(cfg.get("encoder_hidden", 64)))
+        self.encoder = StencilEncoder(enc_c, int(cfg.get("encoder_hidden", 64)),
+                                      str(cfg.get("encoder_reduction", "sum")))
+        # Latent-box frame: "comoving" (default; box centred on the circulation centroid) or "absolute"
+        # (box fixed at absolute_center; ablation, needs a box_half_extent covering the whole trajectory).
+        self.frame = str(cfg.get("frame", "comoving"))
+        if self.frame not in ("comoving", "absolute"):
+            raise ValueError(f"unknown frame {self.frame!r}")
+        self.absolute_center = [float(v) for v in cfg.get("absolute_center", [0.0, 0.0, 5.5])]
+        # Learned per-interval residual correction (can be switched off at evaluation time).
+        self.residual_enabled = bool(cfg.get("residual", True))
         modes = [int(v) for v in cfg.get("fno_modes", [12, 12, 14])]                    # (x, y, z)
         self.fno = FNO(n_modes=(modes[2], modes[1], modes[0]), in_channels=enc_c, out_channels=width,
                        hidden_channels=width, n_layers=int(cfg.get("fno_layers", 4)),
@@ -255,10 +341,16 @@ class VortexGINO(nn.Module):
         if dt_ref is not None:
             self.dt_ref.fill_(float(dt_ref))
 
+    def frame_center(self, x, gamma):
+        """Centre of the latent box: circulation centroid (co-moving) or the fixed absolute centre."""
+        if self.frame == "absolute":
+            return torch.tensor(self.absolute_center, device=x.device, dtype=x.dtype)
+        return circulation_centroid(x, gamma)
+
     # ------------------------------------------------------------------ encoder
     def encode(self, x, gamma, sigma):
-        """Encode one particle set -> latent dict (co-moving frame)."""
-        center = circulation_centroid(x, gamma)
+        """Encode one particle set -> latent dict (co-moving or absolute frame)."""
+        center = self.frame_center(x, gamma)
         half, spacing = self.box(x.device, x.dtype)
         idx = (x - center + half) / spacing                      # latent index units (x, y, z)
         cell_volume = spacing.prod()
@@ -365,7 +457,7 @@ class VortexGINO(nn.Module):
                     gamma + h / 6.0 * (k1g + 2 * k2g + 2 * k3g + k4g))
         raise ValueError(f"unknown integrator {integrator!r}")
 
-    def step(self, x, gamma, sigma, dt, integrator="rk4", use_residual=True, substeps=None):
+    def step(self, x, gamma, sigma, dt, integrator="rk4", use_residual=None, substeps=None):
         """Advance particles by one saved interval ``dt``; returns (x_next, gamma_next, aux).
 
         The interval is integrated with ``substeps`` coupled RK4 steps (every stage re-encodes
@@ -386,6 +478,8 @@ class VortexGINO(nn.Module):
         for k in range(1, n):
             xn, gn = self._substep(xn, gn, sigma, h, integrator, None, counts[k])
         aux = {"velocity": k1x, "dgamma": k1g, "encoding": enc}
+        if use_residual is None:
+            use_residual = self.residual_enabled
         if use_residual:
             gamma_unit = gamma / gamma.norm(dim=-1, keepdim=True).clamp_min(1e-12)
             dt_feat = torch.full_like(gamma_unit[:, :1], dt / float(self.dt_ref))
@@ -396,7 +490,30 @@ class VortexGINO(nn.Module):
             aux["residual"] = r
         if self.conservation.get("net_circulation", False):
             gn = self.project_net_circulation(gn, gamma.sum(0))
+        if self.conservation.get("impulse", False):
+            # the input state already carries the initial impulse (projected at every previous step)
+            gn = self.project_impulse(xn, gn, linear_impulse(x, gamma))
         return xn, gn, aux
+
+    @staticmethod
+    def project_impulse(x, gamma_new, target):
+        """Restore the linear impulse I = 1/2 sum_p x_p x Gamma_p to ``target`` (positions fixed).
+
+        Minimal |Gamma|-weighted correction dGamma_p = 1/2 w_p lambda x (x_p - c), w_p = |Gamma_p|/<|Gamma|>,
+        c = the w-weighted centroid, so that sum_p dGamma_p = 0 (the net circulation is unchanged);
+        lambda solves the 3x3 system 1/4 sum_p w_p (|r_p|^2 1 - r_p r_p^T) lambda = target - I, r_p = x_p - c.
+        """
+        w = gamma_new.norm(dim=-1)
+        w = w / w.mean().clamp_min(1e-30)
+        c = (w.unsqueeze(-1) * x).sum(0) / w.sum().clamp_min(1e-30)
+        r = x - c
+        r2 = (r * r).sum(-1)
+        eye = torch.eye(3, device=x.device, dtype=torch.float64)
+        A = 0.25 * (w.double().view(-1, 1, 1) * (r2.double().view(-1, 1, 1) * eye
+                                                   - r.double().unsqueeze(-1) * r.double().unsqueeze(-2))).sum(0)
+        rhs = (target - linear_impulse(x, gamma_new)).double()
+        lam = torch.linalg.solve(A, rhs).to(x.dtype)
+        return gamma_new + 0.5 * w.unsqueeze(-1) * torch.cross(lam.expand_as(r), r, dim=-1)
 
     @staticmethod
     def project_net_circulation(gamma_new, target_sum):

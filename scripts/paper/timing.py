@@ -1,0 +1,229 @@
+"""R6: cost of the learned operator versus direct Winckelmans summation on one GPU.
+
+    python scripts/paper/timing.py --checkpoint $CKPT --out $PAPER/runs/timing.json
+
+(a) one evaluation of (u, grad u) at all N particles of a synthetic coaxial ring pair, N = 1440 * 2^k:
+      model, fixed core sigma = 0.1 (near-field cutoff 0.3 = 3 sigma; neighbours per particle grow with N)
+      model, overlap-preserving refinement sigma = 0.1 (1440/N)^(1/3), cutoff 3 sigma (constant neighbours)
+      direct O(N^2) summation of the exact regularised Biot-Savart u and J
+(b) field reconstruction (u and grad u on an M = n^3 grid around the rings) at N = 5760: model vs direct.
+
+Each point: CUDA synchronisation, 2 warm-up calls, median of 5 timed calls.  The near-field neighbour
+search uses the cell list (identical pairs to the default search).  A series stops after the first point
+that takes longer than --max-seconds or runs out of memory (recorded as such).  The model is only timed
+here; its predictions for the synthetic states are not used.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import statistics
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common as C  # noqa: E402
+
+import torch  # noqa: E402
+
+import gino.model.vortex_operator as vo  # noqa: E402
+from gino.data.vortex_raw import winckelmans_velocity_jacobian  # noqa: E402
+
+
+def ring_pair(N, sigma, gen, device, R=1.0, sep=1.0, gamma_ring=10.0):
+    """N particles uniformly in two coaxial tori (radius R, core radius sigma, rings at z = 0 and z = sep)."""
+    n = N // 2
+    xs, gs = [], []
+    for z0 in (0.0, sep):
+        th = torch.rand(n, generator=gen) * 2 * math.pi
+        rho = sigma * torch.sqrt(torch.rand(n, generator=gen))
+        ph = torch.rand(n, generator=gen) * 2 * math.pi
+        rr = R + rho * torch.cos(ph)
+        x = torch.stack((rr * torch.cos(th), rr * torch.sin(th), z0 + rho * torch.sin(ph)), -1)
+        t = torch.stack((-torch.sin(th), torch.cos(th), torch.zeros_like(th)), -1)
+        xs.append(x)
+        gs.append(gamma_ring * 2 * math.pi * R / n * t)
+    x = torch.cat(xs).to(device)
+    g = torch.cat(gs).to(device)
+    return x, g, torch.full((len(x),), float(sigma), device=device)
+
+
+def bench(fn, device, warmup=2, reps=5):
+    def sync():
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+    for _ in range(warmup):
+        fn(); sync()
+    ts = []
+    for _ in range(reps):
+        sync(); t0 = time.perf_counter(); fn(); sync()
+        ts.append(time.perf_counter() - t0)
+    return statistics.median(ts), ts
+
+
+@torch.no_grad()
+def plan_chunk(model, x, q, max_pairs=20_000_000, cap=131_072):
+    """Query chunk that keeps the near-field pair list below ~max_pairs (planned outside the timing)."""
+    if not model.use_near:
+        return min(len(q), cap)
+    n_probe = min(len(q), 2048)
+    idx = torch.randperm(len(q), device=q.device)[:n_probe]
+    qi, _ = vo.radius_pairs(q[idx], x, model.near.cutoff)
+    per_q = max(1.0, len(qi) / n_probe)
+    return int(max(256, min(len(q), cap, max_pairs / per_q)))
+
+
+@torch.no_grad()
+def model_eval(model, x, g, s, q, chunk):
+    """encode once, decode u and J at q in query chunks (bounded near-field memory)."""
+    enc = model.encode(x, g, s)
+    for a in range(0, len(q), chunk):
+        model.decode(enc, q[a:a + chunk])
+
+
+def _skew(v):
+    z = torch.zeros_like(v[..., 0])
+    return torch.stack((torch.stack((z, -v[..., 2], v[..., 1]), -1),
+                        torch.stack((v[..., 2], z, -v[..., 0]), -1),
+                        torch.stack((-v[..., 1], v[..., 0], z), -1)), -2)
+
+
+@torch.no_grad()
+def direct_uj(q, x, g, s, max_elems=50_000_000):
+    """Exact Winckelmans u and J by direct summation, written as matmuls (only [Q, N] scalars in memory).
+
+    With r = q - x_p:  sum_p f (r x G_p) = q x (f G) - f (x x G);  J = -1/(4 pi)[skew-part + 2 sum_p f' (r x G_p) r^T]
+    where sum_p f' (r x G)_i r_j = (q x A) q^T - [q]_x C - B q^T + D, A = f' G, B = f' (x x G), C = f' (G x^T),
+    D = f' ((x x G) x^T).  Same result as gino.data.vortex_raw.winckelmans_velocity_jacobian.
+    """
+    xg = torch.cross(x, g, dim=-1)
+    rhs_f = torch.cat((g, xg), -1)                                          # [N, 6]
+    rhs_fp = torch.cat((g, xg, (g.unsqueeze(-1) * x.unsqueeze(-2)).reshape(-1, 9),
+                        (xg.unsqueeze(-1) * x.unsqueeze(-2)).reshape(-1, 9)), -1)   # [N, 24]
+    s2 = (s * s).unsqueeze(0)
+    x2 = (x * x).sum(-1).unsqueeze(0)
+    chunk = int(max(16, min(len(q), max_elems // max(1, len(x)))))
+    us, Js = [], []
+    for a in range(0, len(q), chunk):
+        qq = q[a:a + chunk]
+        r2 = ((qq * qq).sum(-1, keepdim=True) + x2 - 2.0 * qq @ x.t()).clamp_min(0.0)
+        d = r2 + s2
+        f = (r2 + 2.5 * s2) * d.pow(-2.5)
+        fp = d.pow(-2.5) - 2.5 * (r2 + 2.5 * s2) * d.pow(-3.5)
+        F = f @ rhs_f
+        P = fp @ rhs_fp
+        fG, fxG = F[:, :3], F[:, 3:]
+        A, B, Cm, D = P[:, :3], P[:, 3:6], P[:, 6:15].view(-1, 3, 3), P[:, 15:].view(-1, 3, 3)
+        u = torch.cross(qq, fG, dim=-1) - fxG
+        second = (torch.cross(qq, A, dim=-1).unsqueeze(-1) * qq.unsqueeze(-2)) - _skew(qq) @ Cm \
+            - B.unsqueeze(-1) * qq.unsqueeze(-2) + D
+        J = -_skew(fG) + 2.0 * second             # eps_ijl (f G)_l = -[fG]_x
+        us.append(-u / (4.0 * math.pi))
+        Js.append(-J / (4.0 * math.pi))
+    return torch.cat(us), torch.cat(Js)
+
+
+@torch.no_grad()
+def direct_eval(x, g, s, q):
+    direct_uj(q, x, g, s)
+
+
+def run_series(name, sizes, make, fn, device, max_seconds, rows):
+    for N in sizes:
+        try:
+            args = make(N)
+            med, ts = bench(lambda: fn(*args), device)
+            rows.append({"series": name, "N": N, "median_s": med, "times_s": ts})
+            print(f"[R6] {name:24s} N={N:>8d}  {med * 1e3:10.2f} ms", flush=True)
+            del args
+        except torch.cuda.OutOfMemoryError:
+            rows.append({"series": name, "N": N, "median_s": None, "status": "out of memory"})
+            print(f"[R6] {name:24s} N={N:>8d}  out of memory", flush=True)
+            torch.cuda.empty_cache()
+            break
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+        if med > max_seconds:
+            print(f"[R6] {name}: stopping (> {max_seconds}s per call)")
+            break
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--checkpoint", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--kmax", type=int, default=8, help="N = 1440 * 2^k, k = 0..kmax (8 -> 368640)")
+    ap.add_argument("--grids", nargs="+", type=int, default=[32, 64, 96, 128])
+    ap.add_argument("--field-particles", type=int, default=5760)
+    ap.add_argument("--max-seconds", type=float, default=60.0)
+    ap.add_argument("--device", default="cuda")
+    args = ap.parse_args()
+    dev = torch.device(args.device)
+    vo.set_pair_search("cell")
+    model, ck = C.load_operator(args.checkpoint, dev, "model")
+    base_cut = float(model.near.cutoff) if model.use_near else 0.3
+    sizes = [1440 * 2 ** k for k in range(args.kmax + 1)]
+    gen = torch.Generator().manual_seed(0)
+    rows = []
+
+    def make_fixed(N):
+        x, g, s = ring_pair(N, 0.1, gen, dev)
+        if model.use_near:
+            model.near.cutoff = base_cut
+        return x, g, s
+
+    def make_overlap(N):
+        sig = 0.1 * (1440.0 / N) ** (1.0 / 3.0)
+        x, g, s = ring_pair(N, sig, gen, dev)
+        if model.use_near:
+            model.near.cutoff = 3.0 * sig
+        return x, g, s
+
+    def with_chunk(make):
+        def f(N):
+            x, g, s = make(N)
+            return x, g, s, plan_chunk(model, x, x)
+        return f
+
+    run_series("model_fixed_sigma", sizes, with_chunk(make_fixed),
+               lambda x, g, s, c: model_eval(model, x, g, s, x, c), dev, args.max_seconds, rows)
+    run_series("model_overlap_preserving", sizes, with_chunk(make_overlap),
+               lambda x, g, s, c: model_eval(model, x, g, s, x, c), dev, args.max_seconds, rows)
+    run_series("direct", sizes, lambda N: (*make_fixed(N), None),
+               lambda x, g, s, _: direct_eval(x, g, s, x), dev, args.max_seconds, rows)
+    if model.use_near:
+        model.near.cutoff = base_cut
+
+    # (b) field reconstruction at N = field_particles on n^3 grids spanning the rings
+    x, g, s = ring_pair(args.field_particles, 0.1, gen, dev)
+    field = []
+    for n in args.grids:
+        ax = [torch.linspace(-2.5, 2.5, n, device=dev)] * 2 + [torch.linspace(-2.0, 3.0, n, device=dev)]
+        q = torch.stack(torch.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
+        ch = plan_chunk(model, x, q)
+        for name, fn in (("model", lambda: model_eval(model, x, g, s, q, ch)),
+                         ("direct", lambda: direct_eval(x, g, s, q))):
+            try:
+                med, ts = bench(fn, dev)
+                field.append({"series": name, "M": n ** 3, "n": n, "N": args.field_particles,
+                              "median_s": med, "times_s": ts})
+                print(f"[R6] field {name:6s} M={n}^3  {med:8.3f} s", flush=True)
+            except torch.cuda.OutOfMemoryError:
+                field.append({"series": name, "M": n ** 3, "n": n, "median_s": None, "status": "out of memory"})
+                torch.cuda.empty_cache()
+        del q
+    gpu = torch.cuda.get_device_name(dev) if dev.type == "cuda" else "cpu"
+    n_params = sum(p.numel() for p in model.parameters())
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"meta": {"gpu": gpu, "torch": torch.__version__, "checkpoint": str(args.checkpoint),
+                                        "n_parameters": n_params, "pair_search": "cell",
+                                        "warmup": 2, "reps": 5, "statistic": "median"},
+                               "particles": rows, "field": field}, indent=1))
+    print(f"[R6] wrote {out}  (GPU {gpu}, {n_params} parameters)")
+
+
+if __name__ == "__main__":
+    main()
