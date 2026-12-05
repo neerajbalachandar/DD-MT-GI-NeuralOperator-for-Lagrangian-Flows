@@ -216,6 +216,8 @@ class VortexGINO(nn.Module):
         # FLOWVPM corrected-Pedrizzetti relaxation (rlxf per solver step; per_interval = solver
         # steps per saved interval at dt_ref, scaled with dt).
         self.relaxation = dict(cfg.get("relaxation", {}) or {})
+        # Exact invariants enforced by projection after every saved interval (see step()).
+        self.conservation = dict(cfg.get("conservation", {}) or {})
         # Physical scales (set from training data via set_scales; stored in the state dict).
         self.register_buffer("gamma_scale", torch.tensor(1.0))
         self.register_buffer("velocity_scale", torch.tensor(1.0))
@@ -392,4 +394,20 @@ class VortexGINO(nn.Module):
             # Circulation corrections are relative rates (|Gamma_p| ~ 1/N varies with resolution).
             gn = gn + dt * gamma.norm(dim=-1, keepdim=True) * r[:, 3:]
             aux["residual"] = r
+        if self.conservation.get("net_circulation", False):
+            gn = self.project_net_circulation(gn, gamma.sum(0))
         return xn, gn, aux
+
+    @staticmethod
+    def project_net_circulation(gamma_new, target_sum):
+        """Restore the net circulation vector sum_p Gamma_p to ``target_sum``.
+
+        For a flow that decays at infinity the total vorticity integral is exactly zero (every
+        vortex ring is a closed loop), and the true trajectories keep |sum Gamma| ~ 1e-2 of a single
+        ring's circulation.  Unconstrained rollouts drifted to |sum Gamma| ~ 5-25 (an unphysical net
+        vorticity that makes the impulse origin-dependent and pushes rings off axis).  The
+        correction is distributed in proportion to |Gamma_p| (minimal relative change).
+        """
+        w = gamma_new.norm(dim=-1, keepdim=True)
+        excess = gamma_new.sum(0) - target_sum
+        return gamma_new - w / w.sum().clamp_min(1e-12) * excess

@@ -25,8 +25,10 @@ import numpy as np
 import torch
 from torch.utils.checkpoint import checkpoint
 
-from gino.data.vortex_frames import ring_diagnostics, ring_membership
+from gino.data.vortex_frames import (chamfer_distance, ring_diagnostics, ring_membership, ring_shape,
+                                     rotation_z)
 from gino.data.vortex_raw import winckelmans_velocity_jacobian
+from gino.model.vortex_operator import circulation_centroid
 
 
 def vorticity_from_jacobian(J):
@@ -167,10 +169,12 @@ class VortexTrainer:
             x = x + level * float(aug.get("position_std_over_sigma", 0.3)) * s.unsqueeze(-1) * torch.randn_like(x)
             g = g * (1.0 + level * float(aug.get("gamma_rel_std", 0.05)) * torch.randn_like(g[:, :1])) \
                 + level * float(aug.get("gamma_rel_std", 0.05)) * g.norm(dim=-1, keepdim=True) * torch.randn_like(g)
-        enc = m.encode(x, g, s)
-        gi = self.sample_grid_nodes(case, x, enc)
+        # Targets are assembled in the data frame, then everything is rotated about the z axis
+        # (rotation augmentation; exact because the physics is rotation-equivariant and the
+        # rings share the z axis).  The network itself is not equivariant, so without this its
+        # errors are non-axisymmetric and seed ring tilt / off-axis drift during rollouts.
+        gi = self.sample_grid_nodes(case, x, g)
         q = case.nodes[gi]
-        u, J = m.decode(enc, q)
         if augmented:
             with torch.no_grad():
                 U, Jg = winckelmans_velocity_jacobian(q, x, g, s)
@@ -178,16 +182,25 @@ class VortexTrainer:
         else:
             U = case.U[t][gi.to(case.U.device)].to(x.device)
             W = case.W[t][gi.to(case.W.device)].to(x.device)
-        terms = {"grid_u": rel_sq(u, U), "grid_w": rel_sq(vorticity_from_jacobian(J), W)}
-        if augmented or bool(case.valid_p[t]):
+        has_particles = augmented or bool(case.valid_p[t])
+        if has_particles:
             n_p = min(int(cfg.get("particle_queries", 1024)), case.n_particles)
             pi = torch.randperm(case.n_particles, device=x.device)[:n_p]
-            up, Jp, hp = m.decode(enc, x[pi], return_features=True)
             if augmented:
                 with torch.no_grad():
                     up_t, Jp_t = winckelmans_velocity_jacobian(x[pi], x, g, s)
             else:
                 up_t, Jp_t = case.u_p[t][pi], case.J_p[t][pi]
+        if self.rng.random() < float(cfg.get("rotation_augmentation", 0.0)):
+            R = rotation_z(float(self.rng.uniform(0.0, 2.0 * math.pi)), x.device, x.dtype)
+            x, g, q, U, W = x @ R.T, g @ R.T, q @ R.T, U @ R.T, W @ R.T
+            if has_particles:
+                up_t, Jp_t = up_t @ R.T, R @ Jp_t @ R.T
+        enc = m.encode(x, g, s)
+        u, J = m.decode(enc, q)
+        terms = {"grid_u": rel_sq(u, U), "grid_w": rel_sq(vorticity_from_jacobian(J), W)}
+        if has_particles:
+            up, Jp, hp = m.decode(enc, x[pi], return_features=True)
             terms["particle_u"] = rel_sq(up, up_t)
             terms["particle_J"] = rel_sq(Jp, Jp_t)
             terms["gamma_rate"] = rel_sq(m.gamma_rate(hp, g[pi]), gamma_rate_target(Jp_t, g[pi]))
@@ -217,7 +230,7 @@ class VortexTrainer:
             self.buffer.pop(0)
         self.buffer_steps.append(k)
 
-    def sample_grid_nodes(self, case, x, enc):
+    def sample_grid_nodes(self, case, x, g):
         """Importance-sample grid nodes: near particles / inside the latent box / anywhere.
 
         Uniform sampling over the 5x5x17 grid puts ~60% of queries outside the co-moving box
@@ -229,7 +242,9 @@ class VortexTrainer:
         with torch.no_grad():
             dmin = torch.cat([torch.cdist(nodes[s:s + 8192], x).min(1).values for s in range(0, len(nodes), 8192)])
             near = dmin < float(self.cfg.get("near_particle_distance", 0.5))
-            inbox = ((nodes - enc["center"]).abs() <= enc["half"]).all(-1) & ~near
+            centre = circulation_centroid(x, g)
+            half, _ = self.model.box(x.device, x.dtype)
+            inbox = ((nodes - centre).abs() <= half).all(-1) & ~near
             pools = [torch.nonzero(near, as_tuple=True)[0], torch.nonzero(inbox, as_tuple=True)[0],
                      torch.arange(len(nodes), device=nodes.device)]
             chosen, remaining = [], n
@@ -244,6 +259,17 @@ class VortexTrainer:
         m = self.model
         integrator = self.cfg.get("integrator", "rk4")
         x, g, s = case.frame(t)
+        R = None
+        if self.rng.random() < float(self.cfg.get("rotation_augmentation", 0.0)):
+            R = rotation_z(float(self.rng.uniform(0.0, 2.0 * math.pi)), x.device, x.dtype)
+            x, g = x @ R.T, g @ R.T
+        noise = self.cfg.get("input_noise", {}) or {}
+        if float(noise.get("position_std_over_sigma", 0.0)) > 0 or float(noise.get("gamma_rel_std", 0.0)) > 0:
+            # Noise injection (Sanchez-Gonzalez et al. 2020): the rollout starts from a slightly
+            # scattered particle set but is scored against the clean trajectory, so the model learns
+            # to pull scattered core particles back instead of letting the cores thicken.
+            x = x + float(noise.get("position_std_over_sigma", 0.0)) * s.unsqueeze(-1) * torch.randn_like(x)
+            g = g + float(noise.get("gamma_rel_std", 0.0)) * g.norm(dim=-1, keepdim=True) * torch.randn_like(g)
         loss_x, loss_g = 0.0, 0.0
 
         def one_step(xc, gc, dt):
@@ -257,6 +283,8 @@ class VortexTrainer:
             else:
                 x, g = one_step(x, g, dt)
             xt, gt = case.x[t + k + 1], case.gamma[t + k + 1]
+            if R is not None:
+                xt, gt = xt @ R.T, gt @ R.T
             dx = (case.x[t + k + 1] - case.x[t + k]).square().sum().clamp_min(1e-12)
             dg = (case.gamma[t + k + 1] - case.gamma[t + k]).square().sum().clamp_min(1e-12)
             loss_x = loss_x + (x - xt).square().sum() / dx
@@ -297,7 +325,7 @@ class VortexTrainer:
     def validate_rollout(self):
         steps = int(self.cfg.get("val_rollout_steps", 40))
         start = int(self.cfg.get("val_rollout_start", 20))
-        errs, zerr, rerr, gerr, sdrift = [], [], [], [], []
+        errs, zerr, rerr, gerr, sdrift, cham, core, asym, netg = [], [], [], [], [], [], [], [], []
         for case in self.val_cases:
             if case.n_particles > int(self.cfg.get("val_rollout_max_particles", 3000)):
                 continue
@@ -313,6 +341,12 @@ class VortexTrainer:
             errs.append(min(float((x - xt).norm(dim=-1).mean()), 10.0))
             gerr.append(min(rel_l2(g, gt), 10.0))
             sdrift.append(min(abs(float(g.norm(dim=-1).sum() / gt.norm(dim=-1).sum()) - 1.0), 10.0))
+            cham.append(min(chamfer_distance(x, xt), 10.0))
+            ps = [ring_shape(x, g, label, k) for k in range(2)]
+            ts = [ring_shape(xt, gt, label, k) for k in range(2)]
+            core.append(min(float(np.mean([p["core"] / t["core"] for p, t in zip(ps, ts)])), 50.0))
+            asym.append(min(float(np.mean([p["asymmetry"] for p in ps])), 10.0))
+            netg.append(min(float(g.sum(0).norm() / g.norm(dim=-1).sum()), 10.0))
             pred = ring_diagnostics(x, g, label, 2)
             true = ring_diagnostics(xt, gt, label, 2)
             zerr.append(np.mean([abs(a[0] - b[0]) for a, b in zip(pred, true)]))
@@ -321,7 +355,11 @@ class VortexTrainer:
                 "val_rollout_gamma_rel_l2": float(np.mean(gerr)),
                 "val_rollout_sum_abs_gamma_drift": float(np.mean(sdrift)),
                 "val_rollout_ring_z_error": float(np.mean(zerr)),
-                "val_rollout_ring_radius_error": float(np.mean(rerr))}
+                "val_rollout_ring_radius_error": float(np.mean(rerr)),
+                "val_rollout_chamfer": float(np.mean(cham)),
+                "val_rollout_core_ratio": float(np.mean(core)),
+                "val_rollout_asymmetry": float(np.mean(asym)),
+                "val_rollout_net_circulation": float(np.mean(netg))}
 
     # -------------------------------------------------------------------- loop
     def score(self, metrics, joint):
@@ -331,6 +369,12 @@ class VortexTrainer:
             s += metrics.get("val_step_x", 0.0) + 0.25 * metrics.get("val_step_gamma", 0.0) \
                 + metrics.get("val_rollout_mean_position_error", 0.0) \
                 + 0.5 * metrics.get("val_rollout_gamma_rel_l2", 0.0) + metrics.get("val_rollout_sum_abs_gamma_drift", 0.0)
+            if self.cfg.get("shape_aware_selection", False):
+                # Long-horizon shape fidelity: set distance, core thickening (ratio 1 = true
+                # thickness), non-axisymmetry; the particle-identity error above is mostly
+                # intra-core phase and is kept only for continuity.
+                s += metrics.get("val_rollout_chamfer", 0.0) + abs(metrics.get("val_rollout_core_ratio", 1.0) - 1.0) \
+                    + metrics.get("val_rollout_asymmetry", 0.0)
         return s
 
     def save(self, name, extra):

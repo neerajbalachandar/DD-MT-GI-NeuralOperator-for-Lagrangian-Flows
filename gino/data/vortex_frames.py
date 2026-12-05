@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -74,3 +75,52 @@ def ring_diagnostics(x: torch.Tensor, gamma: torch.Tensor, label: torch.Tensor, 
         wk = w[m] / w[m].sum()
         out.append((float((wk * x[m, 2]).sum()), float((wk * rad[m]).sum())))
     return out
+
+
+def ring_shape(x: torch.Tensor, gamma: torch.Tensor, label: torch.Tensor, k: int, n_modes: int = 6):
+    """Shape diagnostics of ring k (circulation-weighted), all lengths in physical units.
+
+    Returns a dict with
+      centre      (x, y, z) ring centre,
+      radius      mean distance of the particles from the ring's own axis,
+      core        rms distance of the particles from the ring's core circle (core thickness),
+      asymmetry   amplitude of azimuthal Fourier modes 1..n_modes of the radial and axial
+                  particle displacement (0 for an axisymmetric ring),
+      axis_offset distance of the ring centre from the z axis.
+    """
+    sel = label == k
+    if not bool(sel.any()):
+        nan = float("nan")
+        return {"centre": (nan, nan, nan), "radius": nan, "core": nan, "asymmetry": nan, "axis_offset": nan}
+    xs, w = x[sel], gamma[sel].norm(dim=-1)
+    w = w / w.sum().clamp_min(1e-30)
+    c = (w.unsqueeze(-1) * xs).sum(0)
+    d = xs - c
+    r = d[:, :2].norm(dim=-1)
+    R = (w * r).sum()
+    core = torch.sqrt((w * ((r - R) ** 2 + d[:, 2] ** 2)).sum())
+    th = torch.atan2(d[:, 1], d[:, 0]).double()
+    amp2 = 0.0
+    for m in range(1, n_modes + 1):
+        e = torch.exp(1j * m * th)
+        amp2 += float(((w * (r - R)).to(torch.complex128) * e).sum().abs()) ** 2
+        amp2 += float(((w * d[:, 2]).to(torch.complex128) * e).sum().abs()) ** 2
+    return {"centre": tuple(float(v) for v in c), "radius": float(R), "core": float(core),
+            "asymmetry": amp2 ** 0.5, "axis_offset": float(c[:2].norm())}
+
+
+def chamfer_distance(a: torch.Tensor, b: torch.Tensor, chunk: int = 4096) -> float:
+    """Symmetric mean nearest-neighbour distance between two particle sets (identity-free).
+
+    Particle-identity errors are dominated by core particles orbiting inside the vortex core at a
+    slightly wrong phase (physically irrelevant: the vorticity distribution is unchanged); the
+    set distance measures how far the predicted particle cloud is from the true one.
+    """
+    def one_way(p, q):
+        return torch.cat([torch.cdist(p[s:s + chunk], q).min(1).values for s in range(0, len(p), chunk)]).mean()
+    return float(0.5 * (one_way(a, b) + one_way(b, a)))
+
+
+def rotation_z(theta: float, device=None, dtype=torch.float32) -> torch.Tensor:
+    c, s = math.cos(theta), math.sin(theta)
+    return torch.tensor([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]], device=device, dtype=dtype)

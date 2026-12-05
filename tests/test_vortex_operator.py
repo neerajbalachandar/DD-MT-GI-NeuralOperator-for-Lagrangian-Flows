@@ -375,3 +375,42 @@ def test_relaxation_matches_flowvpm_corrected_pedrizzetti():
     aligned = w_hat * ng
     J2 = 0.5 * _skew_batch(omega) + (2.5 / (4 * math.pi * 0.1 ** 3)) * _skew_batch(aligned)
     torch.testing.assert_close(model.relax(aligned, J2, sigma), aligned, rtol=1e-10, atol=1e-12)
+
+
+def test_net_circulation_projection_restores_sum_and_is_minimal():
+    from gino.model.vortex_operator import VortexGINO as _V
+    gen = torch.Generator().manual_seed(11)
+    g0 = torch.randn(200, 3, generator=gen, dtype=torch.float64)
+    g0 = g0 - g0.mean(0)                                   # closed loops: sum Gamma = 0
+    g1 = g0 + 0.05 * torch.randn(200, 3, generator=gen, dtype=torch.float64)
+    out = _V.project_net_circulation(g1, g0.sum(0))
+    torch.testing.assert_close(out.sum(0), g0.sum(0), rtol=0, atol=1e-10)
+    # a set that already satisfies the constraint is unchanged
+    torch.testing.assert_close(_V.project_net_circulation(g0, g0.sum(0)), g0, rtol=0, atol=1e-12)
+
+
+def test_step_with_conservation_keeps_net_circulation():
+    model = _tiny_model(conservation={"net_circulation": True}, substeps=1)
+    x, gamma, sigma, _ = _particles_and_queries()
+    gamma = gamma - gamma.mean(0)
+    with torch.no_grad():
+        _, gn, _ = model.step(x, gamma, sigma, 0.01, integrator="euler")
+    assert float(gn.sum(0).norm()) < 1e-5 * float(gn.norm(dim=-1).sum())
+
+
+def test_ring_shape_and_rotation_helpers():
+    from gino.data.vortex_frames import ring_shape, rotation_z, chamfer_distance
+    n = 720
+    th = torch.linspace(0, 2 * math.pi, n + 1, dtype=torch.float64)[:-1]
+    x = torch.stack((torch.cos(th), torch.sin(th), torch.full_like(th, 2.0)), -1)
+    gamma = torch.stack((-torch.sin(th), torch.cos(th), torch.zeros_like(th)), -1)
+    label = torch.zeros(n, dtype=torch.long)
+    sh = ring_shape(x, gamma, label, 0)
+    assert abs(sh["radius"] - 1.0) < 1e-9 and sh["core"] < 1e-9 and sh["asymmetry"] < 1e-9 and sh["axis_offset"] < 1e-9
+    tilted = x.clone()
+    tilted[:, 2] += 0.1 * torch.cos(th)                    # m=1 tilt -> non-axisymmetric
+    assert ring_shape(tilted, gamma, label, 0)["asymmetry"] > 0.04
+    R = rotation_z(0.7, dtype=torch.float64)
+    torch.testing.assert_close(R @ R.T, torch.eye(3, dtype=torch.float64))
+    assert abs(ring_shape(x @ R.T, gamma @ R.T, label, 0)["radius"] - 1.0) < 1e-9
+    assert chamfer_distance(x, x @ R.T) < 0.01             # rotated ring = same set (dense ring)

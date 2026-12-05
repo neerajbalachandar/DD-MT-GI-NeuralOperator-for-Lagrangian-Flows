@@ -24,7 +24,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+import warnings  # noqa: E402
+
 from matplotlib.lines import Line2D  # noqa: E402
+from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter  # noqa: E402
 
 DPI = 130
 OKABE_ITO = ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9", "#000000", "#F0E442"]
@@ -173,50 +176,68 @@ def plot_field_slice(path, *, title, X, Z, speed_true, speed_pred, wy_true, wy_p
 
 
 # -------------------------------------------------------- rollout snapshots
+def snapshot_window(snapshots, min_half=1.6, pad=1.12):
+    """Fixed cubic window (same for every column) half-width, from the TRUE particles' extent about their centroid.
+
+    Returns (half_width, [centroid per snapshot]).  Every panel is centred on the true particle centroid of its
+    time, so all panels have the same size and scale and the predicted particles are judged against the truth.
+    """
+    cents, ext = [], []
+    for snap in snapshots:
+        xt = np.asarray(snap["x_true"], float)
+        c = xt.mean(0)
+        cents.append(c)
+        ext.append(np.percentile(np.abs(xt - c), 99.5, axis=0).max())
+    return max(min_half, pad * float(max(ext))), cents
+
+
 def plot_rollout_snapshots(path, *, case_label, snapshots, labels, n_rings, ref_radius, ring_desc=None,
                            diverged_at=None):
-    """snapshots: list of dicts {step, time, x_true [N,3], x_pred [N,3], err}; x-z side view."""
+    """snapshots: list of dicts {step, time, x_true [N,3], x_pred [N,3], set_dist, err}.
+
+    Row 1: side view (x-z), row 2: top view (x-y).  Every panel has the same size and scale: a square window
+    of fixed half-width centred on the TRUE particle centroid of that time.  Truth gray, prediction by ring.
+    """
     n = len(snapshots)
-    lims = []
-    for snap in snapshots:
-        xt, xp = snap["x_true"], snap["x_pred"]
+    half, cents = snapshot_window(snapshots)
+    panel = 2.15
+    fig, axes = plt.subplots(2, n, figsize=(panel * n + 0.8, 2 * panel + 1.5), constrained_layout=True,
+                             squeeze=False)
+    for j, (snap, c) in enumerate(zip(snapshots, cents)):
+        xt, xp = np.asarray(snap["x_true"]), np.asarray(snap["x_pred"])
         ok = np.isfinite(xp).all(1)
-        pts = np.concatenate([xt[:, [0, 2]], xp[ok][:, [0, 2]]]) if ok.any() else xt[:, [0, 2]]
-        lo_t, hi_t = xt[:, [0, 2]].min(0), xt[:, [0, 2]].max(0)
-        # keep wildly diverged particles from shrinking the rings to dots
-        lo = np.maximum(pts.min(0), lo_t - 3 * ref_radius)
-        hi = np.minimum(pts.max(0), hi_t + 3 * ref_radius)
-        pad = 0.15 * max(float((hi - lo).max()), 1e-6)
-        lims.append((lo - pad, hi + pad))
-    widths = [float(hi[0] - lo[0]) / float(hi[1] - lo[1]) for lo, hi in lims]
-    ratios = [max(0.6, min(w, 2.5)) for w in widths]
-    fig_w = min(18.0, sum(2.6 * r for r in ratios) + 1.0)
-    panel_h = (fig_w - 1.0) / sum(ratios) * max(1.0 / w for w in widths)
-    fig, axes = plt.subplots(1, n, figsize=(fig_w, float(np.clip(panel_h, 1.8, 7.0)) + 1.6),
-                             gridspec_kw={"width_ratios": [max(0.6, min(w, 2.5)) for w in widths]},
-                             constrained_layout=True)
-    axes = np.atleast_1d(axes)
-    for ax, snap, (lo, hi) in zip(axes, snapshots, lims):
-        xt, xp = snap["x_true"], snap["x_pred"]
-        ax.scatter(xt[:, 0], xt[:, 2], s=2.0, c=TRUTH_GRAY, alpha=0.6, lw=0, rasterized=True)
-        for k in range(n_rings):
-            m = labels == k
-            ax.scatter(xp[m, 0], xp[m, 2], s=1.2, c=RING_COLORS[k % len(RING_COLORS)], alpha=0.8, lw=0,
-                       rasterized=True)
-        ax.set_xlim(lo[0], hi[0])
-        ax.set_ylim(lo[1], hi[1])
-        ax.set_aspect("equal")
-        ax.set_xlabel("x  [length]")
-        ax.set_title(f"step {snap['step']}  (t = {snap['time']:.3f})\nmean |Δx| = {snap['err']:.3g}", fontsize=8.5)
-    axes[0].set_ylabel("z (axial)  [length]")
+        for r, (a, b, bl) in enumerate(((0, 2, "z (axial)"), (0, 1, "y"))):
+            ax = axes[r, j]
+            ax.scatter(xt[:, a], xt[:, b], s=1.6, c=TRUTH_GRAY, alpha=0.55, lw=0, rasterized=True)
+            n_out = 0
+            for k in range(n_rings):
+                m = (labels == k) & ok
+                ax.scatter(xp[m, a], xp[m, b], s=1.0, c=RING_COLORS[k % len(RING_COLORS)], alpha=0.8, lw=0,
+                           rasterized=True)
+                n_out += int(((np.abs(xp[m, a] - c[a]) > half) | (np.abs(xp[m, b] - c[b]) > half)).sum())
+            ax.set_xlim(c[a] - half, c[a] + half)
+            ax.set_ylim(c[b] - half, c[b] + half)
+            ax.set_aspect("equal", adjustable="box")
+            ax.set_xlabel("x  [length]", fontsize=8)
+            if j == 0:
+                ax.set_ylabel(f"{'SIDE VIEW' if r == 0 else 'TOP VIEW'}\n{bl}  [length]", fontsize=8)
+            ax.tick_params(labelsize=7)
+            if n_out:
+                ax.text(0.02, 0.02, f"{n_out} pred. outside", transform=ax.transAxes, fontsize=6.5,
+                        color="black", va="bottom")
+        sd = snap.get("set_dist")
+        sd_txt = f"set dist./R₀ = {sd:.3f}" if sd is not None and np.isfinite(sd) else ""
+        axes[0, j].set_title(f"step {snap['step']}  (t = {snap['time']:.2f})\n{sd_txt}", fontsize=8)
     handles = [Line2D([], [], ls="", marker="o", ms=5, color=TRUTH_GRAY, label="truth (FLOWVPM)")]
     for k in range(n_rings):
         handles.append(Line2D([], [], ls="", marker="o", ms=5, color=RING_COLORS[k % len(RING_COLORS)],
                               label=f"prediction, ring {k + 1}" + (ring_desc[k] if ring_desc else "")))
-    fig.legend(handles=handles, loc="outside lower center", ncol=len(handles), frameon=False)
+    fig.legend(handles=handles, loc="outside lower center", ncol=len(handles), frameon=False, fontsize=8)
     div = (f"\nrollout DIVERGED at step {diverged_at}; snapshots span the steps before divergence"
            if diverged_at else "")
-    fig.suptitle(f"Autoregressive rollout, side view (x-z projection of all particles): {case_label}{div}")
+    fig.suptitle(f"Autoregressive rollout: {case_label}{div}\nall particles projected on x-z (top row) and x-y "
+                 f"(bottom row); every window is {2 * half:.1f} wide, centred on the true particle centroid",
+                 fontsize=9.5)
     return _save(fig, path)
 
 
@@ -253,6 +274,44 @@ def plot_ring_dynamics(path, *, case_label, time, z_true, z_pred, r_true, r_pred
     return _save(fig, path)
 
 
+# --------------------------------------------------------------- ring shape
+def plot_ring_shape(path, *, case_label, time, core_true, core_pred, asym_true, asym_pred, off_true, off_pred,
+                    ring_desc=None, diverged_time=None, free_pair=False):
+    """[T, K] arrays from vortex_frames.ring_shape: core thickness, asymmetry, axis offset; truth solid, pred dashed."""
+    K = core_true.shape[1]
+    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3), constrained_layout=True)
+    specs = [
+        (axes[0], core_true, core_pred, "Vortex core thickness\n(rms distance of a ring's particles from its core circle)",
+         "core thickness  [length]", True),
+        (axes[1], asym_true, asym_pred, "Ring asymmetry\n(amplitude of azimuthal modes 1-6; 0 = axisymmetric)",
+         "asymmetry amplitude  [length]", False),
+        (axes[2], off_true, off_pred, "Ring centre offset from its initial axis\n(drift off axis)"
+         + (" -- axes along z through each ring's start centre" if free_pair else ""),
+         "axis offset  [length]", False),
+    ]
+    for ax, tr, pr, ttl, yl, logy in specs:
+        for k in range(K):
+            col = RING_COLORS[k % len(RING_COLORS)]
+            ax.plot(time, tr[:, k], color=col, lw=2.0, ls="-")
+            ax.plot(time, pr[:, k], color=col, lw=2.0, ls="--")
+        ax.set_title(ttl, fontsize=9)
+        ax.set_ylabel(yl)
+        ax.set_xlabel("physical time t")
+        if logy and np.isfinite(pr).any() and np.nanmax(pr) > 4 * np.nanmax(tr):
+            log_axis(ax)
+            ax.grid(True, which="both", alpha=0.25)
+        if diverged_time is not None:
+            ax.axvline(diverged_time, color="black", lw=1.0, ls=":")
+            ax.text(diverged_time, 0.02, " rollout diverged", transform=ax.get_xaxis_transform(), fontsize=8)
+    handles = [Line2D([], [], color=RING_COLORS[k % len(RING_COLORS)], lw=2.5,
+                      label=f"ring {k + 1}" + (ring_desc[k] if ring_desc else "")) for k in range(K)]
+    handles += [Line2D([], [], color="black", lw=1.5, ls="-", label="truth (FLOWVPM)"),
+                Line2D([], [], color="black", lw=1.5, ls="--", label="VortexGINO rollout")]
+    fig.legend(handles=handles, loc="outside lower center", ncol=len(handles), frameon=False)
+    fig.suptitle(f"Ring shape during the rollout (circulation-weighted, per ring): {case_label}")
+    return _save(fig, path)
+
+
 # ------------------------------------------------------- all-case summaries
 def divergence_rule_text(results) -> str:
     """Legend text describing the divergence rule, built from the criteria stored in the results."""
@@ -275,75 +334,149 @@ def divergence_rule_text(results) -> str:
     return "; ".join(texts)
 
 
+def log_axis(ax, axis="y"):
+    """Log scale with plain tick labels (0.02, 0.05, 1, 2 ...) instead of 2x10^-2; denser ticks on short ranges."""
+    getattr(ax, f"set_{axis}scale")("log")
+    a = getattr(ax, f"{axis}axis")
+    lo, hi = getattr(ax, f"get_{axis}lim")()
+    if lo > 0 and hi / lo < 40:
+        a.set_major_locator(LogLocator(base=10, subs=(1.0, 2.0, 5.0)))
+    a.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    a.set_minor_formatter(NullFormatter())
+
+
 def _positive(v):
     v = np.array(v, dtype=float)
     return np.where(v > 0, v, np.nan)        # log axes: exact zeros (step 0) are not drawable
 
 
-def plot_error_vs_step(path, results):
-    """results: list of per-case result dicts (see evaluate_vortex.py) with a 'rollout' block.
+def _stack_series(results, getter):
+    """Stack per-case series of different lengths into [cases, max_len] (NaN padded)."""
+    vs = [np.asarray(getter(r), float) for r in results]
+    L = max(len(v) for v in vs)
+    out = np.full((len(vs), L), np.nan)
+    for i, v in enumerate(vs):
+        out[i, :len(v)] = v
+    return out
 
-    2x2: position error (+ persistence baseline), circulation error, grid velocity from rolled-out particles,
-    and a conservation panel (total |Γ| and linear impulse, both relative to the truth at the same step).
+
+def _nanmean_rows(a):
+    with np.errstate(all="ignore"):
+        ok = np.isfinite(a).any(0)
+        m = np.full(a.shape[1], np.nan)
+        m[ok] = np.nanmean(a[:, ok], 0)
+    return m
+
+
+def ring_err_series(ro, which):
+    t = np.array([[np.nan if a is None else a for a in row] for row in ro[f"ring_{which}_true"]], float)
+    p = np.array([[np.nan if a is None else a for a in row] for row in ro[f"ring_{which}_pred"]], float)
+    with np.errstate(all="ignore"):
+        d = np.abs(p - t)
+        return np.where(np.isfinite(d).any(1), np.nanmean(np.where(np.isfinite(d), d, np.nan), 1), np.nan)
+
+
+def plot_error_vs_step(path, results, scope="all evaluated cases", mean_groups=None):
+    """2x3 rollout error growth: each case thin (colour + marker), mean over cases thick black.
+
+    Panels: set distance / R0 (+ persistence band), ring centroid |Δz|, ring radius |ΔR|, core-thickness ratio,
+    grid velocity relL2 from the rolled-out particles, net circulation + centred impulse drift.
+    mean_groups: groups that enter the thick mean line (default: all cases in `results`).
     """
-    fig, axes = plt.subplots(2, 2, figsize=(14, 9.6), constrained_layout=True)
-    ax_pos, ax_gam, ax_fld, ax_con = axes.ravel()
+    results = [r for r in results if r.get("rollout") and "set_distance_over_R" in r["rollout"]]
+    if not results:
+        return None
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)       # all-NaN columns after a divergence
+        return _plot_error_vs_step(path, results, scope, mean_groups)
+
+
+def _plot_error_vs_step(path, results, scope, mean_groups):
+    fig, axes = plt.subplots(2, 3, figsize=(15, 8.6), constrained_layout=True)
+    ax_sd, ax_z, ax_r, ax_core, ax_fld, ax_con = axes.ravel()
+    in_mean = [i for i, r in enumerate(results) if mean_groups is None or r.get("group") in mean_groups]
+    steps_all = _stack_series(results, lambda r: r["rollout"]["steps"])
+    steps = np.nanmax(steps_all, 0)
+    max_step = int(np.nanmax(steps))
+
+    def series(getter):
+        return _stack_series(results, lambda r: getter(r["rollout"]))
+
+    sd = series(lambda ro: _arr(ro["set_distance_over_R"]))
+    pers = series(lambda ro: _arr(ro["persistence_set_distance_over_R"]))
+    zerr = series(lambda ro: ring_err_series(ro, "z"))
+    rerr = series(lambda ro: ring_err_series(ro, "R"))
+    core = series(lambda ro: _arr(ro["core_ratio"]))
+    netc = series(lambda ro: _arr(ro["net_circulation_pred"]))
+    netc_t = series(lambda ro: _arr(ro["net_circulation_true"]))
+    imp = series(lambda ro: _arr(ro["impulse_drift"]))
     handles = []
-    max_step = 1
+    sel = steps > 0
     for i, res in enumerate(results):
-        ro = res.get("rollout")
-        if not ro:
-            continue
         st = case_style(i)
-        steps = np.asarray(ro["steps"])
-        max_step = max(max_step, int(steps.max()))
-        me = max(1, len(steps) // 8)
-        pe = _arr(ro["position_error_over_R"])
-        pb = _arr(ro["persistence_error_over_R"])
-        ge = _arr(ro["gamma_rel_l2"])
-        sg = _positive(_arr(ro.get("sum_abs_gamma_drift", [np.nan] * len(steps))))
-        im = _positive(_arr(ro["impulse_drift"]))
-        sel = steps > 0
-        if ro.get("diverged_at_step"):
-            kd = int(ro["diverged_at_step"]) - 1          # last finite step
-            for ax, v in ((ax_pos, pe), (ax_gam, ge), (ax_con, sg)):
-                if kd >= 1 and np.isfinite(v[kd]):
-                    ax.plot([steps[kd]], [v[kd]], marker="X", ms=11, color=st["color"], mec="black", mew=1.0,
-                            ls="", zorder=5)
-        ax_pos.plot(steps[sel], pe[sel], color=st["color"], marker=st["marker"], markevery=me, ms=4, lw=1.6)
-        ax_pos.plot(steps[sel], pb[sel], color=st["color"], lw=1.0, ls=":", alpha=0.8)
-        ax_gam.plot(steps[sel], ge[sel], color=st["color"], marker=st["marker"], markevery=me, ms=4, lw=1.6)
-        fs = np.asarray(ro["field_steps"])
-        fu = _arr(ro["field_u_rel_l2"])
-        ax_fld.plot(fs, fu, color=st["color"], marker=st["marker"], ms=4, lw=1.6)
-        ax_con.plot(steps[sel], sg[sel], color=st["color"], marker=st["marker"], markevery=me, ms=4, lw=1.6)
-        ax_con.plot(steps[sel], im[sel], color=st["color"], lw=1.3, ls="--", alpha=0.9)
-        handles.append(Line2D([], [], color=st["color"], marker=st["marker"], ms=5, lw=1.6,
+        kw = dict(color=st["color"], lw=1.0, alpha=0.75, marker=st["marker"], ms=3, markevery=max(1, max_step // 6))
+        for ax, v in ((ax_sd, sd), (ax_z, zerr), (ax_r, rerr), (ax_core, core)):
+            ax.plot(steps[sel], _positive(v[i][sel]), **kw)
+        ro = res["rollout"]
+        ax_fld.plot(np.asarray(ro["field_steps"]), _positive(_arr(ro["field_u_rel_l2"])), **{**kw, "markevery": 1})
+        ax_con.plot(steps[sel], _positive(netc[i][sel]), **kw)
+        ax_con.plot(steps[sel], _positive(imp[i][sel]), **{**kw, "ls": "--", "marker": None})
+        handles.append(Line2D([], [], color=st["color"], marker=st["marker"], ms=4, lw=1.0,
                               label=f"{pretty_case(res['case'])} ({res['split']})"))
-    ax_pos.set_title("Mean particle position error / initial ring radius")
-    ax_pos.set_ylabel("mean |x_pred - x_true| / R₀")
-    ax_gam.set_title("Circulation error  ‖Γ_pred - Γ_true‖ / ‖Γ_true‖")
-    ax_gam.set_ylabel("relative L2 error of Γ")
-    ax_fld.set_title("Velocity field decoded from ROLLED-OUT particles\nvs truth grid  ‖u_pred - u_true‖/‖u_true‖")
-    ax_fld.set_ylabel("relative L2 error of grid velocity")
-    ax_con.set_title("Conservation vs truth at the same step\n"
-                     "solid: |Σ|Γ|_pred - Σ|Γ|_true| / Σ|Γ|_true    dashed: |I_pred - I_true| / Σ_rings |I_ring|")
-    ax_con.set_ylabel("relative drift")
+        if ro.get("diverged_at_step"):
+            kd = int(ro["diverged_at_step"]) - 1
+            if kd >= 1 and np.isfinite(sd[i][kd]):
+                ax_sd.plot([steps[kd]], [sd[i][kd]], marker="X", ms=10, color=st["color"], mec="black", ls="")
+    if in_mean:
+        mk = dict(color="black", lw=2.6, zorder=6)
+        lo, hi, mp = np.nanmin(pers[in_mean], 0), np.nanmax(pers[in_mean], 0), _nanmean_rows(pers[in_mean])
+        ax_sd.fill_between(steps[sel], lo[sel], hi[sel], color=TRUTH_GRAY, alpha=0.25, lw=0, zorder=1)
+        ax_sd.plot(steps[sel], mp[sel], color=TRUTH_GRAY, lw=1.8, ls="--", zorder=2)
+        for ax, v in ((ax_sd, sd), (ax_z, zerr), (ax_r, rerr), (ax_core, core), (ax_con, netc)):
+            ax.plot(steps[sel], _positive(_nanmean_rows(v[in_mean])[sel]), **mk)
+        ax_con.plot(steps[sel], _positive(_nanmean_rows(imp[in_mean])[sel]), color="black", lw=2.6, ls="--", zorder=6)
+        ax_con.plot(steps[sel], _positive(_nanmean_rows(netc_t[in_mean])[sel]), color=TRUTH_GRAY, lw=1.8, ls=":",
+                    zorder=5)
+        fsteps = sorted({k for i in in_mean for k in results[i]["rollout"]["field_steps"]})
+        col = {k: j for j, k in enumerate(fsteps)}
+        fu = np.full((len(in_mean), len(fsteps)), np.nan)
+        for row, i in enumerate(in_mean):
+            ro = results[i]["rollout"]
+            for k, v in zip(ro["field_steps"], _arr(ro["field_u_rel_l2"])):
+                fu[row, col[k]] = v
+        ax_fld.plot(np.array(fsteps), _positive(_nanmean_rows(fu)), **mk)
+    ax_core.axhline(1.0, color=TRUTH_GRAY, lw=1.5, ls="-", zorder=1)
+    ax_core.text(0.01, 1.0, " truth = 1", transform=ax_core.get_yaxis_transform(), va="bottom", fontsize=7.5,
+                 color="dimgray")
+    ax_sd.set_title("(a) Particle-cloud set distance / R₀\n(identity-free chamfer distance; gray band: persistence)")
+    ax_sd.set_ylabel("set distance / R₀")
+    ax_z.set_title("(b) Ring centroid axial position error |Δz|\n(mean over rings)")
+    ax_z.set_ylabel("|z_pred - z_true|  [length]")
+    ax_r.set_title("(c) Ring radius error |ΔR|\n(mean over rings)")
+    ax_r.set_ylabel("|R_pred - R_true|  [length]")
+    ax_core.set_title("(d) Core-thickness ratio pred / true\n(mean over rings; >1 = cores thicken)")
+    ax_core.set_ylabel("core_pred / core_true")
+    ax_fld.set_title("(e) Grid velocity decoded from the ROLLED-OUT particles\n‖u_pred - u_true‖ / ‖u_true‖")
+    ax_fld.set_ylabel("relative L2 error of u")
+    ax_con.set_title("(f) Conservation: net circulation |ΣΓ|/Σ|Γ| (solid)\n"
+                     "and centred linear-impulse drift vs truth (dashed)")
+    ax_con.set_ylabel("relative value")
     for ax in axes.ravel():
-        ax.set_yscale("log")
-        ax.set_xlim(-0.02 * max_step, 1.02 * max_step)     # same step range on every panel
+        log_axis(ax)
+        ax.set_xlim(-0.02 * max_step, 1.02 * max_step)
         ax.set_xlabel("rollout step (saved-frame intervals)")
         ax.grid(True, which="both", alpha=0.25)
-    handles.append(Line2D([], [], color="black", lw=1.0, ls=":",
-                          label="persistence baseline (particles frozen at start), top-left panel"))
-    handles.append(Line2D([], [], color="black", lw=1.6, ls="-", label="total |Γ| drift, bottom-right panel"))
-    handles.append(Line2D([], [], color="black", lw=1.3, ls="--",
-                          label="linear impulse I = ½ Σ x × Γ drift, bottom-right panel"))
-    if any((r.get("rollout") or {}).get("diverged_at_step") for r in results):
-        handles.append(Line2D([], [], color="white", marker="X", ms=10, mec="black", ls="",
-                              label=f"rollout diverged after this step ({divergence_rule_text(results)})"))
-    fig.legend(handles=handles, loc="outside lower center", ncol=2, frameon=False)
-    fig.suptitle("Autoregressive rollout error growth, all evaluated cases (lower is better)")
+    mean_lab = ("mean over " + ("all these cases" if mean_groups is None else "the out-of-regime cases (64³ case "
+                                                                              "excluded)"))
+    handles += [Line2D([], [], color="black", lw=2.6, label=mean_lab),
+                Line2D([], [], color=TRUTH_GRAY, lw=6, alpha=0.4, label="persistence (frozen particles): min-max, "
+                                                                         "dashed = mean (a)"),
+                Line2D([], [], color=TRUTH_GRAY, lw=1.8, ls=":", label="truth net circulation, mean (f)")]
+    if any(r["rollout"].get("diverged_at_step") for r in results):
+        handles.append(Line2D([], [], color="white", marker="X", ms=9, mec="black", ls="",
+                              label=f"diverged after this step ({divergence_rule_text(results)})"))
+    fig.legend(handles=handles, loc="outside lower center", ncol=3, frameon=False, fontsize=8)
+    fig.suptitle(f"Autoregressive rollout error growth: {scope} (lower is better)")
     return _save(fig, path)
 
 
@@ -515,5 +648,5 @@ def plot_training_curves(path, history, title="Training history", operator_epoch
 
 
 __all__ = ["SEEN_IC_NOTE", "is_seen_ic_sr", "fmt", "pretty_case", "plot_field_slice", "plot_rollout_snapshots",
-           "plot_ring_dynamics", "plot_error_vs_step", "plot_field_error_vs_time", "plot_particle_parity",
+           "plot_ring_dynamics", "plot_ring_shape", "plot_error_vs_step", "plot_field_error_vs_time", "plot_particle_parity",
            "plot_training_curves", "divergence_rule_text"]

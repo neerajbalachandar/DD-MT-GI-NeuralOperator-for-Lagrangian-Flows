@@ -66,3 +66,41 @@ Out of regime: the free pair (rings 5 apart) leaves the co-moving box and fails;
 - Long-horizon accuracy is limited by the operator's ~3-5% particle-velocity error compounding through the leapfrog pass-through; the second leapfrog cycle is not captured. Options: larger/finer latent box, more training cases (only 8 trajectories), longer BPTT windows with pushforward, on-policy training for longer (stage 3 did not improve the 100-step validation rollout in 6 epochs).
 - The co-moving box (+/-2.8 x 2.8 x 3.3) cannot represent widely separated vortex systems (free pair); a multi-box or adaptive-extent latent would be needed.
 - Only vortex-ring data was used; the roundjet cases require the same export plus inflow handling.
+
+## 5. Evaluation of runs/vortex_gino_full (user's 80-epoch run) and long-horizon fixes (Nov 2026)
+
+Problems found (all measured; `runs/vortex_gino_full/evaluation_v2/summary.md`):
+- **Core thickening** is the dominant long-horizon failure: predicted vortex cores grow from 0.07 to 2x the true
+  thickness by step ~90 and 14-23x by step 180 (the truth stays 0.05-0.07), like spurious numerical diffusion.
+- **Loss of axisymmetry**: rings drift off the z axis (0.19 at step 90, ~0.9 at step 180), tilt and become
+  wavy (top views); the truth stays exactly axisymmetric. The network is not rotation-equivariant.
+- **Net circulation** sum(Gamma) (exactly 0 for closed vortex rings) drifted to ~16% of sum|Gamma|.
+- **Misleading metrics**: the particle-identity error was ~3x inflated by core particles orbiting inside the
+  core at a slightly wrong phase; the linear-impulse drift was computed about the global origin (spurious
+  100-190% drift when sum(Gamma) != 0, while the truth changes by 0%); summaries only reported step 180;
+  ring-averaged z(t), R(t) hid the shape degradation; grid relative L2 of rolled-out fields saturates at ~1
+  once a core moves by more than its own thickness.
+- **Plots**: rollout snapshot panels had unequal squashed sizes and no top view; error_vs_step mixed 11 cases.
+- The run was still improving at its last epoch (best = epoch 80).
+
+Fixes:
+- `conservation.net_circulation` (model): projection restoring sum(Gamma) after every step.
+- Training (`configs/vortex_gino_finetune.yaml`): random rotations about the ring axis (exact augmentation),
+  noise on rollout-window start states, rollout windows up to 10 steps, checkpoint selection including set
+  distance, core-thickness ratio and asymmetry of 100-step validation rollouts.
+- Evaluation: identity-free set (chamfer) distance, per-ring core thickness / asymmetry / axis offset,
+  centred impulse and net circulation, multi-horizon summaries (steps 30/60/90/120/180), fixed-size side + top
+  view snapshots, ring_shape plots, grouped error_vs_step, figure_data/ + `scripts/make_paper_figures.py`.
+- Pipeline: `scripts/run_full_pipeline.sh` now runs the fine-tune and produces the paper figures.
+
+Ablation (mean over 6 leapfrogging validation + in-regime test cases; `runs/*/evaluation*/`):
+
+| model | set dist./R0 @90 | @180 | core ratio @90 | @180 | rollout field u @90 | teacher-forced u |
+|---|---|---|---|---|---|---|
+| A: runs/vortex_gino_full (epoch 80) | 0.140 | 0.743 | 2.87 | 19.9 | 0.569 | 0.0535 |
+| B: A + sum(Gamma) projection | 0.122 | 0.395 | 2.68 | 10.0 | 0.500 | 0.0535 |
+| C: runs/vortex_gino_finetune (all fixes) | 0.125 | 0.325 | 1.90 | 6.1 | 0.490 | 0.0550 |
+
+In-regime test cases only: C halves the step-90 set distance (0.100 -> 0.047) and rollout field error
+(0.544 -> 0.296). Remaining limitation: cores still thicken (6x at step 180), so long rollouts (> ~120 steps)
+lose ring shape; the free pair (outside the latent box) still fails.
