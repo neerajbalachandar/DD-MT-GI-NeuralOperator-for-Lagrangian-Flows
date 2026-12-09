@@ -136,7 +136,7 @@ def ablation_table(ev_all, exact, rows, seeds):
     full = ablation_stats(ev_all)
     lines.append(ablation_row(r"\texttt{MT-GINO} (full)", full))
     if seeds:
-        st = [ablation_stats(e) for e in seeds]
+        st = [full] + [ablation_stats(e) for e in seeds]       # seed 0 (the reported model) + extra seeds
         st = [s for s in st if s]
         if st:
             def ms(k, nd):
@@ -236,7 +236,7 @@ def numbers(ev, S, tf_means_by_group, args, full, rows_ev, exact_sub):
     for name, e in rows_ev:
         if e is not None and "impulse" in name.lower():
             a = ablation_stats(e)
-            L.append(f"- impulse projection (origin-based impulse): VPT_0.1 {full['vpt']:.1f} -> {a['vpt']:.1f}; impulse drift at t*=10 "
+            L.append(f"- {name.lstrip('+ ')} (origin-based impulse; diverged {a['div']}/{a['n']}): VPT_0.1 {full['vpt']:.1f} -> {a['vpt']:.1f}; impulse drift at t*=10 "
                      f"{rng(full['impulse10'], 3)} -> {rng(a['impulse10'], 3)}; e_x(10) {full['e_x10']:.2f} -> {a['e_x10']:.2f}")
     if args.windows and Path(args.windows).is_file():
         W = json.loads(Path(args.windows).read_text())["windows"]
@@ -247,17 +247,36 @@ def numbers(ev, S, tf_means_by_group, args, full, rows_ev, exact_sub):
                          f"{np.nanmedian([w['e_x'][-1] for w in ws]):.3f}, median e_ring {np.nanmedian([w['e_ring'][-1] for w in ws]):.3f}")
     if args.timing and Path(args.timing).is_file():
         T = json.loads(Path(args.timing).read_text())
-        def at(series, N):
-            for r in T["particles"]:
-                if r["series"] == series and r["N"] == N and r.get("median_s") is not None:
+        F = json.loads(Path(args.fmm).read_text()) if args.fmm and Path(args.fmm).is_file() else None
+        rows_p = T["particles"] + (F["particles"] if F else [])
+        rows_f = T["field"] + (F["field"] if F else [])
+        def at(rows, series, key, val):
+            for r in rows:
+                if r["series"] == series and r[key] == val and r.get("median_s") is not None:
                     return r["median_s"]
-            return float("nan")
+            return None
+        def ms(v):
+            return "--" if v is None else (f"{1e3 * v:.1f} ms" if v < 1 else f"{v:.2f} s")
         L += ["", "## E41 Time complexity / E38 hyper-parameters", "",
-              f"- GPU: {T['meta']['gpu']}; parameters: {T['meta']['n_parameters']:,}",
-              f"- N=5760: model {1e3 * at('model_fixed_sigma', 5760):.1f} ms, direct {1e3 * at('direct', 5760):.1f} ms"]
-        for r in T["field"]:
-            if r.get("median_s") is not None:
-                L.append(f"- field M={r['n']}^3: {r['series']} {r['median_s']:.3f} s")
+              f"- GPU (MT-GINO, direct summation): {T['meta']['gpu']}; parameters: {T['meta']['n_parameters']:,}"]
+        if F:
+            L.append(f"- CPU (FLOWVPM FMM): {F['meta']['cpu']}, {F['meta']['threads']} Julia threads; {F['meta']['fmm']}")
+        series = [("model_overlap_preserving", "MT-GINO, overlap"), ("model_fixed_sigma", "MT-GINO, fixed"),
+                  ("direct", "direct (GPU)")]
+        if F:
+            series += [("fmm_overlap_preserving", "FMM, overlap"), ("fmm_fixed_sigma", "FMM, fixed")]
+        Ns = sorted({r["N"] for r in rows_p})
+        L += ["", "| N | " + " | ".join(n for _, n in series) + " |", "|---" * (len(series) + 1) + "|"]
+        for N in Ns:
+            L.append(f"| {N} | " + " | ".join(ms(at(rows_p, k, "N", N)) for k, _ in series) + " |")
+        fs = [("model", "MT-GINO"), ("direct", "direct (GPU)")] + ([("fmm", "FMM")] if F else [])
+        L += ["", "| field grid (N=5760) | " + " | ".join(n for _, n in fs) + " |", "|---" * (len(fs) + 1) + "|"]
+        for n in sorted({r["n"] for r in rows_f}):
+            L.append(f"| {n}^3 | " + " | ".join(ms(at(rows_f, k, "n", n)) for k, _ in fs) + " |")
+        if F and F.get("accuracy"):
+            L += ["", "- FMM accuracy vs FLOWVPM direct summation (relative L2, u / grad u): " + "; ".join(
+                f"{a['series'].replace('fmm_', '')} N={a['N']}: {a['rel_l2_u']:.1e} / {a['rel_l2_J']:.1e}"
+                for a in F["accuracy"])]
     if args.history and Path(args.history).is_file():
         H = json.loads(Path(args.history).read_text())
         L.append(f"- training wall time: {sum(h.get('time_s', 0) for h in H) / 3600:.1f} h over {len(H)} epochs "
@@ -276,6 +295,7 @@ def main():
     ap.add_argument("--seeds", nargs="*", default=[], help="evaluation dirs of the extra seeds of the full model")
     ap.add_argument("--windows", default=None)
     ap.add_argument("--timing", default=None)
+    ap.add_argument("--fmm", default=None, help="FLOWVPM FMM timing (scripts/paper/timing_fmm.jl)")
     ap.add_argument("--superres", default=None)
     ap.add_argument("--history", default=None)
     ap.add_argument("--out", required=True)

@@ -512,8 +512,14 @@ class VortexGINO(nn.Module):
         A = 0.25 * (w.double().view(-1, 1, 1) * (r2.double().view(-1, 1, 1) * eye
                                                    - r.double().unsqueeze(-1) * r.double().unsqueeze(-2))).sum(0)
         rhs = (target - linear_impulse(x, gamma_new)).double()
-        lam = torch.linalg.solve(A, rhs).to(x.dtype)
-        return gamma_new + 0.5 * w.unsqueeze(-1) * torch.cross(lam.expand_as(r), r, dim=-1)
+        # A state that has already blown up (non-finite or degenerate) is returned unprojected, so the
+        # rollout's divergence test records it instead of the solve raising.
+        if not (torch.isfinite(A).all() and torch.isfinite(rhs).all()):
+            return gamma_new
+        lam, info = torch.linalg.solve_ex(A, rhs)
+        if int(info) != 0 or not torch.isfinite(lam).all():
+            return gamma_new
+        return gamma_new + 0.5 * w.unsqueeze(-1) * torch.cross(lam.to(x.dtype).expand_as(r), r, dim=-1)
 
     @staticmethod
     def project_net_circulation(gamma_new, target_sum):

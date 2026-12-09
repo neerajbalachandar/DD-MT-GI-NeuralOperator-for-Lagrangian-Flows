@@ -32,13 +32,15 @@ import gino.model.vortex_operator as vo  # noqa: E402
 from gino.data.vortex_raw import winckelmans_velocity_jacobian  # noqa: E402
 
 
-def ring_pair(N, sigma, gen, device, R=1.0, sep=1.0, gamma_ring=10.0):
-    """N particles uniformly in two coaxial tori (radius R, core radius sigma, rings at z = 0 and z = sep)."""
+def ring_pair(N, sigma, gen, device, R=1.0, sep=1.0, gamma_ring=10.0, core=0.1):
+    """N particles uniformly in two coaxial tori (radius R, FIXED physical core radius ``core``, rings at
+    z = 0 and z = sep) with smoothing radius ``sigma``.  Refinement keeps the geometry: the particle
+    spacing h ~ N^(-1/3) shrinks, and overlap-preserving refinement shrinks sigma with h."""
     n = N // 2
     xs, gs = [], []
     for z0 in (0.0, sep):
         th = torch.rand(n, generator=gen) * 2 * math.pi
-        rho = sigma * torch.sqrt(torch.rand(n, generator=gen))
+        rho = core * torch.sqrt(torch.rand(n, generator=gen))
         ph = torch.rand(n, generator=gen) * 2 * math.pi
         rr = R + rho * torch.cos(ph)
         x = torch.stack((rr * torch.cos(th), rr * torch.sin(th), z0 + rho * torch.sin(ph)), -1)

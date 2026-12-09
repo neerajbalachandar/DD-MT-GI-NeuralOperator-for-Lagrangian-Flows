@@ -473,3 +473,13 @@ def test_exact_operator_matches_winckelmans_and_has_no_residual():
     assert torch.allclose(u, u2) and torch.allclose(J, J2)
     xn, gn, aux = ex.step(x, g, s, float(m.dt_ref))
     assert "residual" not in aux and torch.isfinite(xn).all() and torch.isfinite(gn).all()
+
+
+def test_impulse_projection_passes_through_blown_up_states():
+    gen = torch.Generator().manual_seed(9)
+    x, g, _ = _ring_particles(gen, dtype=torch.float64)
+    bad = g.clone(); bad[3, 0] = float("nan")
+    out = VortexGINO.project_impulse(x, bad, torch.zeros(3, dtype=torch.float64))
+    assert torch.equal(torch.isnan(out), torch.isnan(bad))          # returned unprojected, no exception
+    zero = VortexGINO.project_impulse(x, torch.zeros_like(g), torch.ones(3, dtype=torch.float64))
+    assert torch.isfinite(zero).all()                                 # singular system: no exception

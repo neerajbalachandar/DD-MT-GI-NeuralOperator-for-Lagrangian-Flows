@@ -1,0 +1,73 @@
+checkpoint: runs/vortex_gino_full/best_model.pt   output: runs/paper   stages: R6fmm tables figures
+== R6fmm: FLOWVPM fast multipole method (CPU, same settings as the data generation), same ring pairs
+[R6-FMM] FLOWVPM FMM timing, 24 Julia threads, CPU: AMD Ryzen 9 9900X 12-Core Processor
+[R6-FMM] fmm_fixed_sigma            N=    1440       26.78 ms  (p=3, ncrit=160)
+[R6-FMM]   accuracy vs direct: |du|/|u| = 1.02e-15, |dJ|/|J| = 9.59e-16
+[R6-FMM] fmm_fixed_sigma            N=    2880      106.32 ms  (p=3, ncrit=82)
+[R6-FMM]   accuracy vs direct: |du|/|u| = 1.51e-15, |dJ|/|J| = 1.39e-15
+[R6-FMM] fmm_fixed_sigma            N=    5760       61.74 ms  (p=2, ncrit=399)
+[R6-FMM]   accuracy vs direct: |du|/|u| = 2.13e-15, |dJ|/|J| = 1.96e-15
+[R6-FMM] fmm_fixed_sigma            N=   11520       66.35 ms  (p=6, ncrit=29)
+[R6-FMM]   accuracy vs direct: |du|/|u| = 2.02e-05, |dJ|/|J| = 3.52e-05
+[R6-FMM] fmm_fixed_sigma            N=   23040      151.26 ms  (p=6, ncrit=21)
+[R6-FMM] fmm_fixed_sigma            N=   46080      365.77 ms  (p=6, ncrit=16)
+[R6-FMM] fmm_fixed_sigma            N=   92160     1039.32 ms  (p=6, ncrit=20)
+[R6-FMM] fmm_fixed_sigma            N=  184320     3577.70 ms  (p=6, ncrit=18)
+[R6-FMM] fmm_fixed_sigma            N=  368640    12474.72 ms  (p=6, ncrit=18)
+[R6-FMM] fmm_overlap_preserving     N=    1440       27.58 ms  (p=3, ncrit=162)
+[R6-FMM]   accuracy vs direct: |du|/|u| = 1.02e-15, |dJ|/|J| = 9.59e-16
+[R6-FMM] fmm_overlap_preserving     N=    2880       98.60 ms  (p=4, ncrit=22)
+[R6-FMM]   accuracy vs direct: |du|/|u| = 1.00e-04, |dJ|/|J| = 1.31e-04
+[R6-FMM] fmm_overlap_preserving     N=    5760       24.74 ms  (p=6, ncrit=40)
+[R6-FMM]   accuracy vs direct: |du|/|u| = 6.09e-06, |dJ|/|J| = 9.68e-06
+[R6-FMM] fmm_overlap_preserving     N=   11520       52.18 ms  (p=6, ncrit=27)
+[R6-FMM]   accuracy vs direct: |du|/|u| = 1.29e-05, |dJ|/|J| = 2.74e-05
+[R6-FMM] fmm_overlap_preserving     N=   23040       98.67 ms  (p=7, ncrit=25)
+[R6-FMM] fmm_overlap_preserving     N=   46080      255.11 ms  (p=7, ncrit=21)
+[R6-FMM] fmm_overlap_preserving     N=   92160      679.68 ms  (p=7, ncrit=20)
+[R6-FMM] fmm_overlap_preserving     N=  184320     2134.83 ms  (p=7, ncrit=20)
+[R6-FMM] fmm_overlap_preserving     N=  368640     6592.35 ms  (p=7, ncrit=19)
+[R6-FMM] field fmm M=32^3     0.582 s
+[R6-FMM] field fmm M=64^3     5.705 s
+[R6-FMM] field fmm M=96^3    33.632 s
+[R6-FMM] field fmm M=128^3    75.158 s
+[R6-FMM] wrote runs/paper/runs/timing_fmm.json
+== tables (tab:tf_all, tab:rollout_all, tab:ablation) + numbers.md
+[tables] wrote runs/paper/tables/tab_tf_all.tex, tab_rollout_all.tex, tab_ablation.tex, numbers.md
+== figures P01, P03-P14, P16-P19
+== P01
+[fig] runs/paper/figures/schematic_vortex_rings.pdf
+== P03
+[fig] runs/paper/figures/fig_dataset.pdf
+== P04
+[fig] runs/paper/figures/fig_fields.pdf
+== P05
+[fig] runs/paper/figures/fig_tf_accuracy.pdf
+== P06
+[fig] runs/paper/figures/fig_parity.pdf
+== P07
+[fig] runs/paper/figures/fig_ring_dynamics.pdf
+== P08
+[fig] runs/paper/figures/fig_rollout_snapshots.pdf
+== P09
+[fig] runs/paper/figures/fig_error_growth.pdf
+== P10
+[fig] runs/paper/figures/fig_passthrough.pdf
+== P11
+[fig] runs/paper/figures/fig_superres.pdf
+== P12
+[fig] runs/paper/figures/fig_cost.pdf
+== P13
+[fig] runs/paper/figures/fig_windows.pdf
+== P14
+[fig] runs/paper/figures/fig_out_of_regime.pdf
+== P16
+[fig] runs/paper/figures/fig_latent.pdf
+== P17
+[fig] runs/paper/figures/figA_training.pdf
+== P18
+[fig] runs/paper/figures/figA_all_cases_rings.pdf
+[fig] runs/paper/figures/figA_all_cases_rings_R.pdf
+== P19
+[fig] runs/paper/figures/figA_all_cases_errors.pdf
+done: tables in runs/paper/tables, figures in runs/paper/figures
