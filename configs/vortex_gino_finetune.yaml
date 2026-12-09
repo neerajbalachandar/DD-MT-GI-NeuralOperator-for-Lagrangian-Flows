@@ -1,5 +1,5 @@
 # Long-horizon fine-tune of the vortex_gino_full model (scripts/train_vortex.py --init <full best_model.pt>).
-# Fixes found in the evaluation of runs/vortex_gino_full: cores thicken (diffusion-like random-walk of
+# Fixes found in the evaluation of the vortex_gino_full model: cores thicken (diffusion-like random-walk of
 # core particles), rings lose axisymmetry and drift off axis, and the net circulation sum(Gamma) (exactly 0
 # for closed vortex loops) drifts.  Remedies: rotation augmentation about the ring axis, input-noise
 # injection on rollout windows, sum(Gamma) projection, longer rollout windows, shape-aware checkpoint selection.
@@ -36,7 +36,7 @@ model:
     rho_max: 4.0
 
 training:
-  run_dir: runs/vortex_gino_finetune
+  run_dir: .experiments/checkpoints/vortex_gino_finetune
   epochs: 14
   operator_epochs: 0
   steps_per_epoch: 200

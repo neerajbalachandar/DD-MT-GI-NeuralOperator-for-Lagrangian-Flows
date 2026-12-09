@@ -1,6 +1,6 @@
 """R6: cost of the learned operator versus direct Winckelmans summation on one GPU.
 
-    python scripts/paper/timing.py --checkpoint $CKPT --out $PAPER/runs/timing.json
+    python scripts/paper/timing.py --checkpoint $CKPT --out $PAPER/measurements/timing.json
 
 (a) one evaluation of (u, grad u) at all N particles of a synthetic coaxial ring pair, N = 1440 * 2^k:
       model, fixed core sigma = 0.1 (near-field cutoff 0.3 = 3 sigma; neighbours per particle grow with N)

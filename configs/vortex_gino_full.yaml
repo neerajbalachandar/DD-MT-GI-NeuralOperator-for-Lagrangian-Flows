@@ -34,7 +34,7 @@ model:
     rho_max: 4.0
 
 training:
-  run_dir: runs/vortex_gino_full
+  run_dir: .experiments/checkpoints/vortex_gino_full
   epochs: 80
   operator_epochs: 30
   steps_per_epoch: 250

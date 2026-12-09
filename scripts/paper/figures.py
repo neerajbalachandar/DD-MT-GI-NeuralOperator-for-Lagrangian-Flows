@@ -1,7 +1,7 @@
 """Paper figures P01, P03-P14, P16-P19 of the revision instructions (vector PDF + PNG preview).
 
-    python scripts/paper/figures.py --eval-all $EV/all --exact $EV/exact_sub2 --windows $PAPER/runs/windows.json \
-        --timing $PAPER/runs/timing.json --latents $PAPER/runs/latents --history $RUN/history.json \
+    python scripts/paper/figures.py --eval-all $EV/all --exact $EV/exact_sub2 --windows $PAPER/measurements/windows.json \
+        --timing $PAPER/measurements/timing.json --latents $PAPER/measurements/latents --history $RUN/history.json \
         --checkpoint $CKPT --out $PAPER/figures [--only P04 P07]
 
 Needs: R1 evaluation (with --save-trajectories), R2 exact-operator evaluation, R5 windows, R6 timing, R7

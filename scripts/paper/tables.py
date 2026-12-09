@@ -3,8 +3,8 @@
     python scripts/paper/tables.py --eval-all $EV/all --exact $EV/exact_sub2 \
         --exact-substeps 4=$EV/exact_sub4 8=$EV/exact_sub8 \
         --row "No learned residual=$EV/no_residual" ... --seeds $EV/seed1 $EV/seed2 \
-        --windows $PAPER/runs/windows.json --timing $PAPER/runs/timing.json \
-        --superres $PAPER/runs/latents/superres.json --history $RUN/history.json --out $PAPER/tables
+        --windows $PAPER/measurements/windows.json --timing $PAPER/measurements/timing.json \
+        --superres $PAPER/measurements/latents/superres.json --history $RUN/history.json --out $PAPER/tables
 
 Writes <out>/tab_tf_all.tex, tab_rollout_all.tex, tab_ablation.tex (drop-in table bodies with the labels
 of the revision instructions) and <out>/numbers.md (every quantity quoted in the text, with its source).

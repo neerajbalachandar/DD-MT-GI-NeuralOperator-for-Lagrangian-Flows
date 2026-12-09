@@ -1,7 +1,7 @@
 """R5: windowed rollouts (horizon 60 intervals, start frames 1, 11, 21, ...) on every validation and test
 case, for the learned operator and for the exact operator inside the same time stepper.
 
-    python scripts/paper/windowed_rollouts.py --checkpoint $CKPT --out $PAPER/runs/windows.json
+    python scripts/paper/windowed_rollouts.py --checkpoint $CKPT --out $PAPER/measurements/windows.json
 
 Writes per-window e_x(k) = <|x_hat - x|>/R0 and e_ring(k) for k = 0..H (R0 = the case's initial ring
 radius), plus metadata.  Figure P13 pools all windows (median and 10-90 % band).

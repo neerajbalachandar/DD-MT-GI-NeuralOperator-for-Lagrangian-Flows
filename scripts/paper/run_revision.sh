@@ -7,34 +7,34 @@
 #
 # Environment variables (all optional):
 #   PYTHON     python interpreter                                   (default: python)
-#   CKPT       checkpoint used for the paper                        (default: runs/vortex_gino_full/best_model.pt)
+#   CKPT       checkpoint used for the paper                        (default: .experiments/checkpoints/vortex_gino_full/best_model.pt)
 #   RUN_DIR    its run directory (history.json, best_operator.pt)   (default: dirname of CKPT)
 #   CONFIG     training config of CKPT (for R4 retraining)          (default: configs/vortex_gino_full.yaml)
 #   DATA_ROOT  processed archives                                   (default: processed_data/vortex_rings_v2)
-#   PAPER      output root                                          (default: runs/paper)
+#   PAPER      output root                                          (default: .experiments/paper)
 #   STAGES     subset of: R1 R2 R3 R4 R5 R6 R6fmm R7 tables figures (default: all but R4)
 #   JULIA      julia binary for R6fmm                               (default: julia)
 #   JULIA_PROJECT  Julia project with FLOWVPM                       (default: ../ i.e. ~/FLOWUnsteady)
 #   JULIA_NUM_THREADS  CPU threads for the FMM                      (default: all cores)
 #   SEEDS      extra seeds of the full model for R4                 (default: "1 2")
 #   FT_CKPT    long-horizon fine-tuned checkpoint, evaluated in R3 as an extra ablation row if it exists
-#              (default: runs/vortex_gino_finetune/best_model.pt)
+#              (default: .experiments/checkpoints/vortex_gino_finetune/best_model.pt)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 PYTHON="${PYTHON:-python}"
-CKPT="${CKPT:-runs/vortex_gino_full/best_model.pt}"
+CKPT="${CKPT:-.experiments/checkpoints/vortex_gino_full/best_model.pt}"
 RUN_DIR="${RUN_DIR:-$(dirname "$CKPT")}"
 CONFIG="${CONFIG:-configs/vortex_gino_full.yaml}"
 DATA_ROOT="${DATA_ROOT:-processed_data/vortex_rings_v2}"
-PAPER="${PAPER:-runs/paper}"
+PAPER="${PAPER:-.experiments/paper}"
 STAGES="${STAGES:-R1 R2 R3 R5 R6 R6fmm R7 tables figures}"
 JULIA="${JULIA:-julia}"
 JULIA_PROJECT="${JULIA_PROJECT:-$(cd .. && pwd)}"
 SEEDS="${SEEDS:-1 2}"
-FT_CKPT="${FT_CKPT:-runs/vortex_gino_finetune/best_model.pt}"
+FT_CKPT="${FT_CKPT:-.experiments/checkpoints/vortex_gino_finetune/best_model.pt}"
 EV="$PAPER/eval"
 export CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
-mkdir -p "$EV" "$PAPER/runs"
+mkdir -p "$EV" "$PAPER/measurements"
 has() { [[ " $STAGES " == *" $1 "* ]]; }
 evaluate() {   # evaluate <out-name> <extra args...>
     local name=$1; shift
@@ -81,7 +81,7 @@ if has R4; then
     )
     for s in $SEEDS; do ABL[seed$s]="--set seed=$s"; done
     for name in "${!ABL[@]}"; do
-        rd="runs/ablation_$name"
+        rd=".experiments/checkpoints/ablation_$name"
         if [[ ! -f "$rd/best_model.pt" ]]; then
             mkdir -p "$rd"
             # shellcheck disable=SC2086
@@ -94,11 +94,11 @@ fi
 if has R5; then
     echo "== R5: windowed rollouts (horizon 60, starts 1, 11, 21, ...), model + exact operator"
     "$PYTHON" -W ignore scripts/paper/windowed_rollouts.py --checkpoint "$CKPT" --data-root "$DATA_ROOT" \
-        --out "$PAPER/runs/windows.json"
+        --out "$PAPER/measurements/windows.json"
 fi
 if has R6; then
     echo "== R6: timing (cell-list neighbour search; median of 5 after 2 warm-ups)"
-    "$PYTHON" -W ignore scripts/paper/timing.py --checkpoint "$CKPT" --out "$PAPER/runs/timing.json"
+    "$PYTHON" -W ignore scripts/paper/timing.py --checkpoint "$CKPT" --out "$PAPER/measurements/timing.json"
 fi
 if has R6fmm; then
     echo "== R6fmm: FLOWVPM fast multipole method (CPU, same settings as the data generation), same ring pairs"
@@ -106,12 +106,12 @@ if has R6fmm; then
     # this tunable restores the old behaviour and is ignored by older glibc versions.
     GLIBC_TUNABLES="${GLIBC_TUNABLES:-glibc.rtld.execstack=2}" \
     JULIA_NUM_THREADS="${JULIA_NUM_THREADS:-$(nproc)}" "$JULIA" --project="$JULIA_PROJECT" \
-        scripts/paper/timing_fmm.jl "$PAPER/runs/timing_fmm.json"
+        scripts/paper/timing_fmm.jl "$PAPER/measurements/timing_fmm.json"
 fi
 if has R7; then
     echo "== R7: latent export (S2 frames 20/40/70, V3/V4 frame 40) + V3-vs-V4 differences"
     "$PYTHON" -W ignore scripts/paper/export_latents.py --checkpoint "$CKPT" --data-root "$DATA_ROOT" \
-        --out "$PAPER/runs/latents"
+        --out "$PAPER/measurements/latents"
 fi
 if has tables; then
     echo "== tables (tab:tf_all, tab:rollout_all, tab:ablation) + numbers.md"
@@ -128,13 +128,13 @@ if has tables; then
     seeds=(); for s in $SEEDS; do [[ -f "$EV/retrain_seed$s/metrics.json" ]] && seeds+=("$EV/retrain_seed$s"); done
     "$PYTHON" -W ignore scripts/paper/tables.py --eval-all "$EV/all" --exact "$EV/exact_sub2" \
         --exact-substeps "4=$EV/exact_sub4" "8=$EV/exact_sub8" "${rows[@]}" ${seeds[@]+--seeds "${seeds[@]}"} \
-        --windows "$PAPER/runs/windows.json" --timing "$PAPER/runs/timing.json" --fmm "$PAPER/runs/timing_fmm.json" \
-        --superres "$PAPER/runs/latents/superres.json" --history "$RUN_DIR/history.json" --out "$PAPER/tables"
+        --windows "$PAPER/measurements/windows.json" --timing "$PAPER/measurements/timing.json" --fmm "$PAPER/measurements/timing_fmm.json" \
+        --superres "$PAPER/measurements/latents/superres.json" --history "$RUN_DIR/history.json" --out "$PAPER/tables"
 fi
 if has figures; then
     echo "== figures P01, P03-P14, P16-P19"
     "$PYTHON" -W ignore scripts/paper/figures.py --eval-all "$EV/all" --exact "$EV/exact_sub2" \
-        --windows "$PAPER/runs/windows.json" --timing "$PAPER/runs/timing.json" --fmm "$PAPER/runs/timing_fmm.json" --latents "$PAPER/runs/latents" \
+        --windows "$PAPER/measurements/windows.json" --timing "$PAPER/measurements/timing.json" --fmm "$PAPER/measurements/timing_fmm.json" --latents "$PAPER/measurements/latents" \
         --history "$RUN_DIR/history.json" --checkpoint "$CKPT" --data-root "$DATA_ROOT" --out "$PAPER/figures"
 fi
 echo "done: tables in $PAPER/tables, figures in $PAPER/figures"

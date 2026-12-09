@@ -1,6 +1,6 @@
 """Evaluate a trained VortexGINO: field reconstruction + long autoregressive particle rollouts.
 
-    python scripts/evaluate_vortex.py --checkpoint runs/vortex_gino/final_model.pt
+    python scripts/evaluate_vortex.py --checkpoint .experiments/checkpoints/vortex_gino_full/best_model.pt
     python scripts/evaluate_vortex.py --quick                      # smoke test: 1 case, 20 steps
     python scripts/evaluate_vortex.py --cases leapfrog_N160_d1p500_g1p000 --rollout-steps 60
 
@@ -991,7 +991,7 @@ def replot(eval_dir):
 # --------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--checkpoint", default=str(HERE / "runs/vortex_gino/final_model.pt"))
+    ap.add_argument("--checkpoint", default=str(HERE / ".experiments/checkpoints/vortex_gino_full/best_model.pt"))
     ap.add_argument("--data-root", default=str(HERE / "processed_data/vortex_rings_v2"))
     ap.add_argument("--splits", nargs="+", default=["test", "val"])
     ap.add_argument("--cases", nargs="*", default=None, help="subset of case names (default: all in --splits)")

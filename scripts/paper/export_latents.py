@@ -1,6 +1,6 @@
 """R7: export FNO latents (figure P16) and the V3-vs-V4 discretisation differences (figure P11c).
 
-    python scripts/paper/export_latents.py --checkpoint $CKPT --out $PAPER/runs/latents
+    python scripts/paper/export_latents.py --checkpoint $CKPT --out $PAPER/measurements/latents
 
 Writes
   <out>/latents.npz      latent [W, nz, ny, nx] and encoder grid [C, nz, ny, nx] of S2 at frames 20/40/70

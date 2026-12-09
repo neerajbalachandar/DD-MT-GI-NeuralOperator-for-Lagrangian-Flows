@@ -1,7 +1,7 @@
 # R6b: cost of FLOWVPM's fast multipole method (the solver that generated the training data), on the same
 # synthetic coaxial ring pairs as scripts/paper/timing.py, so the three methods share one figure.
 #
-#   JULIA_NUM_THREADS=12 julia --project=~/FLOWUnsteady scripts/paper/timing_fmm.jl runs/paper/runs/timing_fmm.json
+#   JULIA_NUM_THREADS=12 julia --project=~/FLOWUnsteady scripts/paper/timing_fmm.jl .experiments/paper/measurements/timing_fmm.json
 #
 # (a) one FLOWVPM UJ_fmm call (u and grad u at all N particles), N = 1440 * 2^k, for
 #       fixed core sigma = 0.1, and overlap-preserving sigma = 0.1 (1440/N)^(1/3)
@@ -17,7 +17,7 @@ import FLOWVPM
 const vpm = FLOWVPM
 using Random, Statistics, Printf, Dates
 
-const OUT = length(ARGS) >= 1 ? ARGS[1] : "runs/paper/runs/timing_fmm.json"
+const OUT = length(ARGS) >= 1 ? ARGS[1] : ".experiments/paper/measurements/timing_fmm.json"
 const KMAX = parse(Int, get(ENV, "KMAX", "8"))
 const GRIDS = parse.(Int, split(get(ENV, "GRIDS", "32 64 96 128")))
 const NFIELD = parse(Int, get(ENV, "FIELD_PARTICLES", "5760"))

@@ -1,29 +1,40 @@
-# Virtual environments
-neuralop-env/
-fno-env/
+# ---------------------------------------------------------------------------
+# Experiment outputs: kept on disk only, never pushed.
+#   .experiments/checkpoints/<run>/   trained models, configs, histories, train logs
+#   .experiments/paper/               evaluations, measurements, tables, figures, logs
+# ---------------------------------------------------------------------------
+.experiments/
+runs/
 
-# Python cache
-__pycache__/
-*.pyc
-*.pyo
-*.pt
-*.png
-*.pdf
-
-# ML artifacts
-*.pth
-torch_extensions/
-
-# OS files
-.DS_Store
-
+# Data (FLOWVPM simulations and processed archives; regenerate with datagen_code/ and
+# scripts/build_vortex_dataset.py)
 processed_data/
-Pt_Model/
-plots/
-
-refer.md/
-FINAL/
-
 datagen_code/training_data/
 
-runs/evaluation/
+# Model and result artifacts anywhere in the tree
+*.pt
+*.pth
+*.ckpt
+*.npz
+*.h5
+*.png
+*.pdf
+*.log
+
+# Environments
+neuralop-env/
+fno-env/
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+torch_extensions/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

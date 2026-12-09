@@ -1,1 +1,1 @@
-"""Modular implementation of the shared latent VPM GINO workflow."""
+"""VortexGINO: neural operator for Eulerian reconstruction and Lagrangian evolution of vortex particles."""
