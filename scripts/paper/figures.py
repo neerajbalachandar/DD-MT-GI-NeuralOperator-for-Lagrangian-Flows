@@ -491,34 +491,38 @@ def p11(ev, lat_dir):
 
 # --------------------------------------------------------------------- P12
 def p12(timing):
+    """Cost.  Headline (when present): time per saved frame = evolve the particles over one saved interval AND
+    reconstruct (u, grad u) on a grid, for MT-GINO, the same FLOWVPM scheme with exact direct summation (GPU) and
+    FLOWVPM's FMM (CPU).  Older timing files without frame data fall back to the per-evaluation cost."""
     if not need(timing):
         return
     T = json.loads(Path(timing).read_text())
+    F = json.loads(Path(A.fmm).read_text()) if A.fmm and Path(A.fmm).is_file() else None
+    use_frame = bool(T.get("frame"))
+    kp, kf = ("frame", "frame_grid") if use_frame else ("particles", "field")
     fig, (a, b) = plt.subplots(1, 2, figsize=(0.9 * C.FULL, 2.6))
     sty = {"model_fixed_sigma": dict(ls="-", marker="o", color=C.RING_COLORS[0], label=r"MT-GINO, fixed $\sigma$"),
            "model_overlap_preserving": dict(ls="--", marker="o", color=C.RING_COLORS[0], mfc="white",
                                             label=r"MT-GINO, overlap-preserving $\sigma$"),
-           "direct": dict(ls="-", marker="s", color="k", label="direct summation")}
-    for name, kw in sty.items():
-        r = [x for x in T["particles"] if x["series"] == name and x.get("median_s") is not None]
-        if r:
-            a.plot([x["N"] for x in r], [x["median_s"] for x in r], ms=3.5, **kw)
-    F = json.loads(Path(A.fmm).read_text()) if A.fmm and Path(A.fmm).is_file() else None
+           "direct": dict(ls="-", marker="s", color="k", label="direct summation (GPU)")}
     fmm_col = "#eb6834"
-    if F:
-        for name, kw in (("fmm_fixed_sigma", dict(ls="-", marker="^", color=fmm_col,
-                                                  label=r"FMM (FLOWVPM, CPU), fixed $\sigma$")),
-                         ("fmm_overlap_preserving", dict(ls="--", marker="^", color=fmm_col, mfc="white",
-                                                         label=r"FMM (FLOWVPM, CPU), overlap-preserving $\sigma$"))):
-            r = [x for x in F["particles"] if x["series"] == name and x.get("median_s") is not None]
+    fsty = {"fmm_fixed_sigma": dict(ls="-", marker="^", color=fmm_col, label=r"FMM (FLOWVPM, CPU), fixed $\sigma$"),
+            "fmm_overlap_preserving": dict(ls="--", marker="^", color=fmm_col, mfc="white",
+                                           label=r"FMM (FLOWVPM, CPU), overlap-preserving $\sigma$")}
+    pts = []
+    for src, styles in ((T, sty), (F, fsty)):
+        if not src:
+            continue
+        for name, kw in styles.items():
+            r = [x for x in src.get(kp, []) if x["series"] == name and x.get("median_s") is not None]
             if r:
                 a.plot([x["N"] for x in r], [x["median_s"] for x in r], ms=3.5, **kw)
-    pts = [x for x in T["particles"] if x.get("median_s")]
+                pts += r
     if pts:
-        n0, n1 = 1440, max(x["N"] for x in pts)
+        n1 = max(x["N"] for x in pts)
         d = [x for x in pts if x["series"] == "direct"]
         o = [x for x in pts if x["series"] == "model_overlap_preserving"] or pts
-        Ns = np.geomspace(n0, n1, 20)
+        Ns = np.geomspace(1440, n1, 20)
         y1 = 0.4 * o[-1]["median_s"] * Ns / o[-1]["N"]                 # slope-1 reference below the model curve
         a.plot(Ns, y1, color="#bbbbbb", lw=0.8, zorder=0)
         a.text(Ns[-1], y1[-1], r" $\propto N$", fontsize=6, color="#888888", va="center", ha="left")
@@ -528,20 +532,26 @@ def p12(timing):
             a.plot(Ns[m], y2[m], color="#bbbbbb", lw=0.8, zorder=0)
             a.text(Ns[m][-1], y2[m][-1], r" $\propto N^2$", fontsize=6, color="#888888", va="center", ha="left")
     a.set_xscale("log"); a.set_yscale("log"); a.set_xlabel("particles $N$")
-    a.set_ylabel(r"time per $(\mathbf{u},\nabla\mathbf{u})$ evaluation [s]"); a.legend(fontsize=5, loc="lower right")
+    if use_frame:
+        ng = T["meta"]["frame"]["frame_grid"]
+        a.set_ylabel(rf"time per frame [s] (evolve $\Delta t$ + field on ${ng}^3$)")
+    else:
+        a.set_ylabel(r"time per $(\mathbf{u},\nabla\mathbf{u})$ evaluation [s]")
+    a.legend(fontsize=5, loc="lower right")
     for name, kw in (("model", dict(color=C.RING_COLORS[0], marker="o", label="MT-GINO")),
-                     ("direct", dict(color="k", marker="s", label="direct summation"))):
-        r = [x for x in T["field"] if x["series"] == name and x.get("median_s") is not None]
+                     ("direct", dict(color="k", marker="s", label="direct summation (GPU)"))):
+        r = [x for x in T.get(kf, []) if x["series"] == name and x.get("median_s") is not None]
         b.plot([x["M"] for x in r], [x["median_s"] for x in r], ms=3.5, **kw)
     hw = f"MT-GINO, direct: {T['meta']['gpu'].replace('NVIDIA GeForce ', '')}"
     if F:
-        r = [x for x in F["field"] if x.get("median_s") is not None]
+        r = [x for x in F.get(kf, []) if x.get("median_s") is not None]
         b.plot([x["M"] for x in r], [x["median_s"] for x in r], ms=3.5, color=fmm_col, marker="^",
                label="FMM (FLOWVPM, CPU)")
         cpu = F["meta"]["cpu"].replace("(R)", "").replace("(TM)", "").replace("12th Gen ", "")
         hw += f"\nFMM: {cpu}, {F['meta']['threads']} threads"
     b.set_xscale("log"); b.set_yscale("log"); b.set_xlabel("grid nodes $M$")
-    b.set_ylabel(r"field reconstruction time [s] ($N=5760$)"); b.legend(fontsize=6)
+    b.set_ylabel(r"time per frame [s] ($N=5760$)" if use_frame else r"field reconstruction time [s] ($N=5760$)")
+    b.legend(fontsize=6)
     b.text(0.98, 0.02, hw, transform=b.transAxes, ha="right", va="bottom", fontsize=5.5, color="#666666")
     C.panel(a, "a"); C.panel(b, "b")
     fig.subplots_adjust(wspace=0.35)

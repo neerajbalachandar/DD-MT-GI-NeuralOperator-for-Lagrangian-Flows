@@ -10,6 +10,11 @@
 # (b) field reconstruction at N = 5760 on n^3 grids: grid nodes are added as weak probe particles and one
 #     UJ_fmm call evaluates all of them, as datagen_code/utilities/utilities_fluiddomain.jl does.
 # (c) accuracy of the FMM against FLOWVPM's direct summation (UJ_direct) for N <= ACC_MAX.
+# (d) HEADLINE, one saved frame = evolve over one saved interval AND reconstruct the field, exactly as the data
+#     generation does it: SOLVER_STEPS (= save_every_steps = 4) calls of vpm.nextstep(pf, dt; relax=true)
+#     (low-storage RK3 = 3 UJ_fmm calls + corrected-Pedrizzetti relaxation with 1 fresh UJ_fmm call each,
+#     nsteps_relax = 1), then the n^3 grid evaluated through probe particles in one UJ_fmm call.
+#     Swept over N at FRAME_GRID and over GRIDS at N = FIELD_PARTICLES; compared with timing.py's "frame".
 #
 # Each point: 5 warm-up calls with auto-tuning on (also excludes JIT compilation), then the median of 5 timed
 # calls with the tuned p / ncrit frozen.  A series stops after the first point above MAX_SECONDS.
@@ -24,6 +29,14 @@ const NFIELD = parse(Int, get(ENV, "FIELD_PARTICLES", "5760"))
 const MAX_SECONDS = parse(Float64, get(ENV, "MAX_SECONDS", "60"))
 const ACC_MAX = parse(Int, get(ENV, "ACC_MAX", "11520"))
 const WARMUP = parse(Int, get(ENV, "WARMUP", "5"))
+const FRAME_GRID = parse(Int, get(ENV, "FRAME_GRID", "64"))
+const SOLVER_STEPS = parse(Int, get(ENV, "SOLVER_STEPS", "4"))
+const DT_FRAME = parse(Float64, get(ENV, "DT_FRAME", "0.0129"))      # saved interval (model dt_ref)
+const PARTS = split(get(ENV, "PARTS", "operator field frame"))
+
+# UJ used inside vpm.nextstep: FMM auto-tuning on during warm-up, frozen for the timed calls
+const AUTOTUNE = Ref(true)
+uj_frame(pf; kw...) = vpm.UJ_fmm(pf; kw..., autotune=AUTOTUNE[])
 
 generation_fmm() = vpm.FMM(; p=6, ncrit=60, theta=0.3, shrink_recenter=true,
                            autotune_reg_error=false, default_rho_over_sigma=1.0)
@@ -105,21 +118,106 @@ function field_series(field)
     end
 end
 
+"Probe particles on an n^3 grid spanning the rings (utilities_fluiddomain.jl: f_Gamma = 1e-2, f_sigma = 0.5)."
+function add_probes!(pf, n, N, sigma)
+    Gmin = minimum(sqrt(sum(abs2, pf.particles[vpm.GAMMA_INDEX, i])) for i in 1:N)
+    xs = range(-2.5, 2.5; length=n); zs = range(-2.0, 3.0; length=n)
+    for x in xs, y in xs, z in zs
+        vpm.add_particle(pf, (x, y, z), (1e-2Gmin, 1e-2Gmin, 1e-2Gmin), 0.5 * sigma)
+    end
+    return pf
+end
+
+"One saved frame: SOLVER_STEPS FLOWVPM steps with relaxation, then the field through the probe field pp
+(its first N slots receive the evolved particles)."
+function frame!(pf, pp, N, dt)
+    for _ in 1:SOLVER_STEPS
+        vpm.nextstep(pf, dt; relax=true)
+    end
+    pp.particles[:, 1:N] .= view(pf.particles, :, 1:N)
+    vpm.UJ_fmm(pp; autotune=AUTOTUNE[])
+    return nothing
+end
+
+"Frame timing from the same initial state every call (state reset outside the timed region)."
+function bench_frame(pf, pp, N; warmup=2, reps=5)
+    P0 = copy(pf.particles[:, 1:N]); dt = DT_FRAME / SOLVER_STEPS
+    reset!() = (pf.particles[:, 1:N] .= P0; pf.t = 0.0)
+    AUTOTUNE[] = true
+    for _ in 1:warmup; reset!(); frame!(pf, pp, N, dt); end
+    AUTOTUNE[] = false
+    ts = Float64[]
+    for _ in 1:reps
+        reset!()
+        push!(ts, @elapsed frame!(pf, pp, N, dt))
+    end
+    AUTOTUNE[] = true
+    return median(ts), ts
+end
+
+frame_field(maxp) = vpm.ParticleField(maxp; formulation=vpm.cVPM, SFS=vpm.noSFS,
+    relaxation=vpm.correctedpedrizzetti, kernel=vpm.winckelmans, viscous=vpm.Inviscid(),
+    transposed=true, integration=vpm.rungekutta3, UJ=uj_frame, fmm=generation_fmm())
+
+function frame_case(N, sig, n, rng)
+    pf = ring_pair!(frame_field(N), N, sig, rng)
+    pp = new_field(N + n^3)
+    for i in 1:N
+        vpm.add_particle(pp, Tuple(pf.particles[vpm.X_INDEX, i]), Tuple(pf.particles[vpm.GAMMA_INDEX, i]), sig)
+    end
+    add_probes!(pp, n, N, sig)
+    return pf, pp
+end
+
+function frame_series(name, sigma_of, rows)
+    rng = MersenneTwister(0)
+    for k in 0:KMAX
+        N = 1440 * 2^k
+        sig = sigma_of(N)
+        pf, pp = frame_case(N, sig, FRAME_GRID, rng)
+        med, ts = bench_frame(pf, pp, N)
+        push!(rows, Dict("series" => name, "N" => N, "n" => FRAME_GRID, "M" => FRAME_GRID^3, "sigma" => sig,
+                         "median_s" => med, "times_s" => ts))
+        @printf("[R6-FMM] frame %-20s N=%8d  grid %d^3  %10.2f ms\n", name, N, FRAME_GRID, 1e3 * med); flush(stdout)
+        med > MAX_SECONDS && (println("[R6-FMM] frame $name: stopping (> $(MAX_SECONDS)s per frame)"); break)
+    end
+end
+
+function frame_grid_series(rows)
+    for n in GRIDS
+        pf, pp = frame_case(NFIELD, 0.1, n, MersenneTwister(1))
+        med, ts = bench_frame(pf, pp, NFIELD)
+        push!(rows, Dict("series" => "fmm", "N" => NFIELD, "n" => n, "M" => n^3, "median_s" => med, "times_s" => ts))
+        @printf("[R6-FMM] frame fmm N=%d  grid %d^3  %8.3f s\n", NFIELD, n, med); flush(stdout)
+    end
+end
+
 function main()
     println("[R6-FMM] FLOWVPM FMM timing, $(Threads.nthreads()) Julia threads, CPU: $(Sys.cpu_info()[1].model)")
-    rows, acc, field = Dict[], Dict[], Dict[]
-    series("fmm_fixed_sigma", N -> 0.1, rows, acc)
-    series("fmm_overlap_preserving", N -> 0.1 * (1440 / N)^(1 / 3), rows, acc)
-    field_series(field)
+    rows, acc, field, frame, frame_grid = Dict[], Dict[], Dict[], Dict[], Dict[]
+    if "operator" in PARTS
+        series("fmm_fixed_sigma", N -> 0.1, rows, acc)
+        series("fmm_overlap_preserving", N -> 0.1 * (1440 / N)^(1 / 3), rows, acc)
+    end
+    "field" in PARTS && field_series(field)
+    if "frame" in PARTS
+        frame_series("fmm_fixed_sigma", N -> 0.1, frame)
+        frame_series("fmm_overlap_preserving", N -> 0.1 * (1440 / N)^(1 / 3), frame)
+        frame_grid_series(frame_grid)
+    end
     meta = Dict("solver" => "FLOWVPM UJ_fmm (FastMultipole), cVPM, Winckelmans kernel",
                 "fmm" => "p=6, ncrit=60, theta=0.3, shrink_recenter, autotune p/ncrit on, rho/sigma=1",
                 "threads" => Threads.nthreads(), "cpu" => strip(Sys.cpu_info()[1].model),
                 "ncores" => length(Sys.cpu_info()), "julia" => string(VERSION),
                 "hostname" => gethostname(), "date" => string(now()),
-                "warmup" => WARMUP, "reps" => 5, "statistic" => "median")
+                "warmup" => WARMUP, "reps" => 5, "statistic" => "median",
+                "frame" => Dict("dt" => DT_FRAME, "solver_steps" => SOLVER_STEPS, "relax_every_step" => true,
+                                "UJ_fmm_calls_per_frame" => 4 * SOLVER_STEPS + 1, "frame_grid" => FRAME_GRID,
+                                "warmup" => 2))
     mkpath(dirname(OUT))
     open(OUT, "w") do io
-        print(io, json(Dict("meta" => meta, "particles" => rows, "accuracy" => acc, "field" => field)))
+        print(io, json(Dict("meta" => meta, "particles" => rows, "accuracy" => acc, "field" => field,
+                            "frame" => frame, "frame_grid" => frame_grid)))
     end
     println("[R6-FMM] wrote $OUT")
 end

@@ -7,6 +7,15 @@
       model, overlap-preserving refinement sigma = 0.1 (1440/N)^(1/3), cutoff 3 sigma (constant neighbours)
       direct O(N^2) summation of the exact regularised Biot-Savart u and J
 (b) field reconstruction (u and grad u on an M = n^3 grid around the rings) at N = 5760: model vs direct.
+(c) HEADLINE, one saved frame = evolve the particles over one saved interval dt AND reconstruct (u, grad u) on
+    an n^3 grid, i.e. the work every method does per output frame:
+      model : model.step (2 coupled RK4 substeps = 8 encode/decode, relaxation, residual) + grid decode from
+              the step's encoding
+      direct: FLOWVPM's own scheme with exact summation: 4 solver steps per saved interval (save_every_steps),
+              each low-storage RK3 (3 evaluations) + corrected-Pedrizzetti relaxation (1 fresh evaluation,
+              nsteps_relax = 1) = 16 evaluations at the particles, + 1 evaluation at the grid nodes
+    swept over N at a fixed --frame-grid, and over the grid at N = --field-particles.
+    (a) and (b) are the per-evaluation breakdown of (c).  The FMM counterpart is scripts/paper/timing_fmm.jl.
 
 Each point: CUDA synchronisation, 2 warm-up calls, median of 5 timed calls.  The near-field neighbour
 search uses the cell list (identical pairs to the default search).  A series stops after the first point
@@ -132,17 +141,67 @@ def direct_eval(x, g, s, q):
     direct_uj(q, x, g, s)
 
 
-def run_series(name, sizes, make, fn, device, max_seconds, rows):
+RK3 = ((0.0, 1.0 / 3.0), (-5.0 / 9.0, 15.0 / 16.0), (-153.0 / 128.0, 8.0 / 15.0))   # FLOWVPM rungekutta3
+
+
+def chunked_decode(model, chunk):
+    """Bound the near-field pair list of every decode inside model.step by decoding the particles in query
+    chunks (identical results, planned outside the timing)."""
+    orig = type(model).decode.__get__(model)
+
+    def decode(enc, q, need_gradient=True, pairs=None, return_features=False):
+        if pairs is not None or len(q) <= chunk:
+            return orig(enc, q, need_gradient, pairs, return_features)
+        outs = [orig(enc, q[a:a + chunk], need_gradient, None, return_features) for a in range(0, len(q), chunk)]
+        return tuple(torch.cat(o) for o in zip(*outs))
+    model.decode = decode
+
+
+@torch.no_grad()
+def model_frame(model, x, g, s, q, dt, chunk_p, chunk_q):
+    """One saved frame: advance the particles by dt and decode (u, J) on the grid nodes q."""
+    chunked_decode(model, chunk_p)
+    _, _, aux = model.step(x, g, s, dt)
+    enc = aux["encoding"]
+    for a in range(0, len(q), chunk_q):
+        model.decode(enc, q[a:a + chunk_q])
+
+
+@torch.no_grad()
+def direct_frame(model, x, g, s, q, dt, solver_steps):
+    """One saved frame with FLOWVPM's scheme and exact summation: ``solver_steps`` low-storage RK3 steps of
+    dx/dt = u, dG/dt = J^T G, each followed by relaxation with a fresh evaluation, then the grid field."""
+    h = dt / solver_steps
+    for _ in range(solver_steps):
+        mu = torch.zeros_like(x)
+        mg = torch.zeros_like(g)
+        for a, b in RK3:
+            u, J = direct_uj(x, x, g, s)
+            mu = a * mu + h * u
+            mg = a * mg + h * torch.einsum("nji,nj->ni", J, g)
+            x = x + b * mu
+            g = g + b * mg
+        _, J = direct_uj(x, x, g, s)
+        g = model.relax(g, J, s)
+    direct_uj(q, x, g, s)
+
+
+def grid_nodes(n, device):
+    ax = [torch.linspace(-2.5, 2.5, n, device=device)] * 2 + [torch.linspace(-2.0, 3.0, n, device=device)]
+    return torch.stack(torch.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
+
+
+def run_series(name, sizes, make, fn, device, max_seconds, rows, key="N", extra=None):
     for N in sizes:
         try:
             args = make(N)
             med, ts = bench(lambda: fn(*args), device)
-            rows.append({"series": name, "N": N, "median_s": med, "times_s": ts})
-            print(f"[R6] {name:24s} N={N:>8d}  {med * 1e3:10.2f} ms", flush=True)
+            rows.append({"series": name, key: N, "median_s": med, "times_s": ts, **(extra or {})})
+            print(f"[R6] {name:24s} {key}={N:>8d}  {med * 1e3:10.2f} ms", flush=True)
             del args
         except torch.cuda.OutOfMemoryError:
-            rows.append({"series": name, "N": N, "median_s": None, "status": "out of memory"})
-            print(f"[R6] {name:24s} N={N:>8d}  out of memory", flush=True)
+            rows.append({"series": name, key: N, "median_s": None, "status": "out of memory", **(extra or {})})
+            print(f"[R6] {name:24s} {key}={N:>8d}  out of memory", flush=True)
             torch.cuda.empty_cache()
             break
         if device.type == "cuda":
@@ -161,6 +220,11 @@ def main():
     ap.add_argument("--field-particles", type=int, default=5760)
     ap.add_argument("--max-seconds", type=float, default=60.0)
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--parts", nargs="+", default=["operator", "field", "frame"],
+                    choices=["operator", "field", "frame"], help="(a) operator, (b) field, (c) frame")
+    ap.add_argument("--frame-grid", type=int, default=64, help="grid n (M = n^3) of the frame-vs-N sweep")
+    ap.add_argument("--solver-steps", type=int, default=4,
+                    help="FLOWVPM solver steps per saved interval (save_every_steps of the data)")
     args = ap.parse_args()
     dev = torch.device(args.device)
     vo.set_pair_search("cell")
@@ -189,21 +253,62 @@ def main():
             return x, g, s, plan_chunk(model, x, x)
         return f
 
-    run_series("model_fixed_sigma", sizes, with_chunk(make_fixed),
-               lambda x, g, s, c: model_eval(model, x, g, s, x, c), dev, args.max_seconds, rows)
-    run_series("model_overlap_preserving", sizes, with_chunk(make_overlap),
-               lambda x, g, s, c: model_eval(model, x, g, s, x, c), dev, args.max_seconds, rows)
-    run_series("direct", sizes, lambda N: (*make_fixed(N), None),
-               lambda x, g, s, _: direct_eval(x, g, s, x), dev, args.max_seconds, rows)
+    if "operator" in args.parts:
+        run_series("model_fixed_sigma", sizes, with_chunk(make_fixed),
+                   lambda x, g, s, c: model_eval(model, x, g, s, x, c), dev, args.max_seconds, rows)
+        run_series("model_overlap_preserving", sizes, with_chunk(make_overlap),
+                   lambda x, g, s, c: model_eval(model, x, g, s, x, c), dev, args.max_seconds, rows)
+        run_series("direct", sizes, lambda N: (*make_fixed(N), None),
+                   lambda x, g, s, _: direct_eval(x, g, s, x), dev, args.max_seconds, rows)
     if model.use_near:
         model.near.cutoff = base_cut
+
+    # (c) one saved frame: evolve over dt + field on the grid (the headline comparison)
+    dt = float(model.dt_ref)
+    frame, frame_grid = [], []
+    if "frame" in args.parts:
+        qf = grid_nodes(args.frame_grid, dev)
+        fx = {"n": args.frame_grid, "M": args.frame_grid ** 3}
+
+        def frame_make(make):
+            def f(N):
+                x, g, s = make(N)
+                return x, g, s, plan_chunk(model, x, x), plan_chunk(model, x, qf)
+            return f
+        run_series("model_fixed_sigma", sizes, frame_make(make_fixed),
+                   lambda x, g, s, cp, cq: model_frame(model, x, g, s, qf, dt, cp, cq),
+                   dev, args.max_seconds, frame, extra=fx)
+        run_series("model_overlap_preserving", sizes, frame_make(make_overlap),
+                   lambda x, g, s, cp, cq: model_frame(model, x, g, s, qf, dt, cp, cq),
+                   dev, args.max_seconds, frame, extra=fx)
+        run_series("direct", sizes, make_fixed,
+                   lambda x, g, s: direct_frame(model, x, g, s, qf, dt, args.solver_steps),
+                   dev, args.max_seconds, frame, extra=fx)
+        if model.use_near:
+            model.near.cutoff = base_cut
+        del qf
+        xg, gg, sg = ring_pair(args.field_particles, 0.1, gen, dev)
+        fx = {"N": args.field_particles}
+        qs = {}
+
+        def grid_make(n):
+            qs["q"] = grid_nodes(n, dev)
+            return (plan_chunk(model, xg, xg), plan_chunk(model, xg, qs["q"]))
+        run_series("model", args.grids, grid_make,
+                   lambda cp, cq: model_frame(model, xg, gg, sg, qs["q"], dt, cp, cq),
+                   dev, 1e30, frame_grid, key="n", extra=fx)
+        run_series("direct", args.grids, lambda n: (qs.__setitem__("q", grid_nodes(n, dev)),),
+                   lambda _: direct_frame(model, xg, gg, sg, qs["q"], dt, args.solver_steps),
+                   dev, 1e30, frame_grid, key="n", extra=fx)
+        for r in frame_grid:
+            r["M"] = r["n"] ** 3
+        model.__dict__.pop("decode", None)          # restore the unchunked method
 
     # (b) field reconstruction at N = field_particles on n^3 grids spanning the rings
     x, g, s = ring_pair(args.field_particles, 0.1, gen, dev)
     field = []
-    for n in args.grids:
-        ax = [torch.linspace(-2.5, 2.5, n, device=dev)] * 2 + [torch.linspace(-2.0, 3.0, n, device=dev)]
-        q = torch.stack(torch.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
+    for n in (args.grids if "field" in args.parts else []):
+        q = grid_nodes(n, dev)
         ch = plan_chunk(model, x, q)
         for name, fn in (("model", lambda: model_eval(model, x, g, s, q, ch)),
                          ("direct", lambda: direct_eval(x, g, s, q))):
@@ -222,8 +327,13 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"meta": {"gpu": gpu, "torch": torch.__version__, "checkpoint": str(args.checkpoint),
                                         "n_parameters": n_params, "pair_search": "cell",
-                                        "warmup": 2, "reps": 5, "statistic": "median"},
-                               "particles": rows, "field": field}, indent=1))
+                                        "warmup": 2, "reps": 5, "statistic": "median",
+                                        "frame": {"dt": dt, "model_substeps": int(model.substeps),
+                                                  "direct_solver_steps": args.solver_steps,
+                                                  "direct_evaluations_per_frame": 4 * args.solver_steps + 1,
+                                                  "frame_grid": args.frame_grid}},
+                               "particles": rows, "field": field, "frame": frame, "frame_grid": frame_grid},
+                              indent=1))
     print(f"[R6] wrote {out}  (GPU {gpu}, {n_params} parameters)")
 
 

@@ -43,7 +43,7 @@ datagen_code/training_data/       raw FLOWVPM output
 ```bash
 python scripts/build_vortex_dataset.py                       # raw FLOWVPM -> processed_data/vortex_rings_v2
 python scripts/train_vortex.py --config configs/vortex_gino_full.yaml
-bash scripts/paper/run_revision.sh                           # R1-R3, R5-R7, tables, figures
+bash scripts/paper/run_revision.sh                           # R1-R3, R5-R8, tables, figures
 STAGES="R4" bash scripts/paper/run_revision.sh               # retrained ablations + seeds (long)
 ```
 
@@ -56,9 +56,10 @@ STAGES="R4" bash scripts/paper/run_revision.sh               # retrained ablatio
 | R3 | evaluation-time ablations, operator-phase checkpoint, fine-tune | `evaluate_vortex.py` |
 | R4 | retrained ablations and extra seeds | `train_vortex.py` + `evaluate_vortex.py` |
 | R5 | 60-interval windowed rollouts, model and exact operator | `paper/windowed_rollouts.py` |
-| R6 | GPU cost vs N and vs grid size, model vs direct summation | `paper/timing.py` |
-| R6fmm | FLOWVPM fast multipole method (CPU) on the same ring pairs and grids | `paper/timing_fmm.jl` |
+| R6 | GPU cost per saved frame (evolve dt + field on a grid) and per evaluation, model vs direct summation | `paper/timing.py` |
+| R6fmm | FLOWVPM fast multipole method (CPU): same frames (4 `nextstep` + probe field) and evaluations | `paper/timing_fmm.jl` |
 | R7 | FNO latents and V3-vs-V4 resolution differences | `paper/export_latents.py` |
+| R8 | core rotation per saved interval from stored particle velocities (data only; substep choice) | `paper/core_rotation.py` |
 | tables | LaTeX tables + `numbers.md` (every quoted value) | `paper/tables.py` |
 | figures | all figures | `paper/figures.py` |
 

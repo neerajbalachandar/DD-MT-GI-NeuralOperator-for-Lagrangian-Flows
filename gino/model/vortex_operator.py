@@ -296,7 +296,7 @@ class VortexGINO(nn.Module):
         self.gamma_dynamics = str(cfg.get("gamma_dynamics", "rate"))
         self.gamma_rate_head = _mlp([width + q_dim + nf_dim + 3] + [mlp_w, mlp_w] + [3])
         self.register_buffer("gamma_rate_scale", torch.tensor(1.0))
-        # One saved interval spans several solver steps and core particles rotate ~1.5 rad
+        # One saved interval spans several solver steps and core particles rotate ~1.3 rad (core mean, R8)
         # per interval; a single RK4 step over it collapses the cores even with exact physics.
         self.substeps = int(cfg.get("substeps", 2))
         # FLOWVPM corrected-Pedrizzetti relaxation (rlxf per solver step; per_interval = solver

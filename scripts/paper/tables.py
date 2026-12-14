@@ -261,6 +261,29 @@ def numbers(ev, S, tf_means_by_group, args, full, rows_ev, exact_sub):
               f"- GPU (MT-GINO, direct summation): {T['meta']['gpu']}; parameters: {T['meta']['n_parameters']:,}"]
         if F:
             L.append(f"- CPU (FLOWVPM FMM): {F['meta']['cpu']}, {F['meta']['threads']} Julia threads; {F['meta']['fmm']}")
+        rows_fr = T.get("frame", []) + ((F.get("frame") or []) if F else [])
+        rows_fg = T.get("frame_grid", []) + ((F.get("frame_grid") or []) if F else [])
+        if rows_fr:
+            fm = T["meta"]["frame"]
+            L += ["", f"### Per saved frame (headline): evolve the particles over dt = {fm['dt']:g} AND reconstruct "
+                  f"(u, grad u) on a {fm['frame_grid']}^3 grid",
+                  f"- MT-GINO: model.step ({fm['model_substeps']} RK4 substeps, relaxation, residual) + grid decode; "
+                  f"direct and FMM: FLOWVPM scheme, {fm['direct_solver_steps']} RK3 steps with relaxation = "
+                  f"{fm['direct_evaluations_per_frame'] - 1} evaluations at the particles + 1 at the grid"]
+            fser = [("model_overlap_preserving", "MT-GINO, overlap"), ("model_fixed_sigma", "MT-GINO, fixed"),
+                    ("direct", "direct (GPU)")]
+            if F and F.get("frame"):
+                fser += [("fmm_overlap_preserving", "FMM, overlap"), ("fmm_fixed_sigma", "FMM, fixed")]
+            L += ["", "| N | " + " | ".join(n for _, n in fser) + " |", "|---" * (len(fser) + 1) + "|"]
+            for N in sorted({r["N"] for r in rows_fr}):
+                L.append(f"| {N} | " + " | ".join(ms(at(rows_fr, k, "N", N)) for k, _ in fser) + " |")
+            gser = [("model", "MT-GINO"), ("direct", "direct (GPU)")] + \
+                ([("fmm", "FMM")] if F and F.get("frame_grid") else [])
+            L += ["", "| frame, grid (N=5760) | " + " | ".join(n for _, n in gser) + " |",
+                  "|---" * (len(gser) + 1) + "|"]
+            for n in sorted({r["n"] for r in rows_fg}):
+                L.append(f"| {n}^3 | " + " | ".join(ms(at(rows_fg, k, "n", n)) for k, _ in gser) + " |")
+            L += ["", "### Breakdown: one (u, grad u) evaluation at the particles, and field reconstruction alone"]
         series = [("model_overlap_preserving", "MT-GINO, overlap"), ("model_fixed_sigma", "MT-GINO, fixed"),
                   ("direct", "direct (GPU)")]
         if F:
@@ -277,6 +300,25 @@ def numbers(ev, S, tf_means_by_group, args, full, rows_ev, exact_sub):
             L += ["", "- FMM accuracy vs FLOWVPM direct summation (relative L2, u / grad u): " + "; ".join(
                 f"{a['series'].replace('fmm_', '')} N={a['N']}: {a['rel_l2_u']:.1e} / {a['rel_l2_J']:.1e}"
                 for a in F["accuracy"])]
+    if args.core_rotation and Path(args.core_rotation).is_file():
+        R = json.loads(Path(args.core_rotation).read_text())
+        S = R["summary"]
+        L += ["", "## Core rotation per saved interval (R8; justifies 2 RK4 substeps)", "",
+              f"- definition: {R['meta']['definition']}; {R['meta']['pooled_cases']}, every {R['meta']['stride']}th frame, "
+              f"rho < {R['meta']['core_radius_cut']}",
+              f"- |Gamma|-weighted core mean theta: median {S['core_mean_theta']['p50']:.2f} rad, "
+              f"p10-p90 {S['core_mean_theta']['p10']:.2f}-{S['core_mean_theta']['p90']:.2f}",
+              f"- all core particles: p10/p50/p90/p99 = " + "/".join(f"{v:.2f}" for v in S["theta_all_core"].values()),
+              "", "| rho | n | theta p10 | p50 | p90 |", "|---|---|---|---|---|"]
+        for b in S["by_rho"]:
+            L.append(f"| [{b['rho_min']:.3f}, {b['rho_max']:.3f}) | {b['n']} | {b['p10']:.2f} | {b['p50']:.2f} | {b['p90']:.2f} |")
+        L += ["", "| case | dt | theta p50 | p90 | swept p50 |", "|---|---|---|---|---|"]
+        for c in R["cases"]:
+            L.append(f"| {c['case']} | {c['dt_saved']:.4f} | {c['theta']['p50']:.2f} | {c['theta']['p90']:.2f} | "
+                     f"{c['theta_swept']['p50']:.2f} |")
+        L += ["", "| theta | Euler | RK4, 1 step | RK4, 2 substeps |", "|---|---|---|---|"]
+        for a in R["amplitude_factor"]:
+            L.append(f"| {a['theta']:.2f} | {a['euler']:.3f} | {a['rk4_1step']:.3f} | {a['rk4_2substeps']:.4f} |")
     if args.history and Path(args.history).is_file():
         H = json.loads(Path(args.history).read_text())
         L.append(f"- training wall time: {sum(h.get('time_s', 0) for h in H) / 3600:.1f} h over {len(H)} epochs "
@@ -297,6 +339,7 @@ def main():
     ap.add_argument("--timing", default=None)
     ap.add_argument("--fmm", default=None, help="FLOWVPM FMM timing (scripts/paper/timing_fmm.jl)")
     ap.add_argument("--superres", default=None)
+    ap.add_argument("--core-rotation", default=None, help="R8 core rotation per saved interval (core_rotation.py)")
     ap.add_argument("--history", default=None)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()

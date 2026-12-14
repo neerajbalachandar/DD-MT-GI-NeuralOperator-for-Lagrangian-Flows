@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# All runs, tables and figures required by the paper revision (runs R1-R7, plots P01-P19).
+# All runs, tables and figures required by the paper revision (runs R1-R8, plots P01-P19).
 #
 #   bash scripts/paper/run_revision.sh                         # everything except the retraining (R4)
 #   STAGES="R4" bash scripts/paper/run_revision.sh             # only the retrained ablations (long)
@@ -12,7 +12,7 @@
 #   CONFIG     training config of CKPT (for R4 retraining)          (default: configs/vortex_gino_full.yaml)
 #   DATA_ROOT  processed archives                                   (default: processed_data/vortex_rings_v2)
 #   PAPER      output root                                          (default: .experiments/paper)
-#   STAGES     subset of: R1 R2 R3 R4 R5 R6 R6fmm R7 tables figures (default: all but R4)
+#   STAGES     subset of: R1 R2 R3 R4 R5 R6 R6fmm R7 R8 tables figures (default: all but R4)
 #   JULIA      julia binary for R6fmm                               (default: julia)
 #   JULIA_PROJECT  Julia project with FLOWVPM                       (default: ../ i.e. ~/FLOWUnsteady)
 #   JULIA_NUM_THREADS  CPU threads for the FMM                      (default: all cores)
@@ -27,7 +27,7 @@ RUN_DIR="${RUN_DIR:-$(dirname "$CKPT")}"
 CONFIG="${CONFIG:-configs/vortex_gino_full.yaml}"
 DATA_ROOT="${DATA_ROOT:-processed_data/vortex_rings_v2}"
 PAPER="${PAPER:-.experiments/paper}"
-STAGES="${STAGES:-R1 R2 R3 R5 R6 R6fmm R7 tables figures}"
+STAGES="${STAGES:-R1 R2 R3 R5 R6 R6fmm R7 R8 tables figures}"
 JULIA="${JULIA:-julia}"
 JULIA_PROJECT="${JULIA_PROJECT:-$(cd .. && pwd)}"
 SEEDS="${SEEDS:-1 2}"
@@ -97,11 +97,11 @@ if has R5; then
         --out "$PAPER/measurements/windows.json"
 fi
 if has R6; then
-    echo "== R6: timing (cell-list neighbour search; median of 5 after 2 warm-ups)"
+    echo "== R6: timing per saved frame (evolve dt + field) and per evaluation (cell-list search; median of 5 after 2 warm-ups)"
     "$PYTHON" -W ignore scripts/paper/timing.py --checkpoint "$CKPT" --out "$PAPER/measurements/timing.json"
 fi
 if has R6fmm; then
-    echo "== R6fmm: FLOWVPM fast multipole method (CPU, same settings as the data generation), same ring pairs"
+    echo "== R6fmm: FLOWVPM FMM (CPU, data-generation settings): per saved frame (4 nextstep + probe field) and per evaluation"
     # glibc >= 2.41 refuses libraries flagged with an executable stack (Julia 1.10.2's libopenlibm);
     # this tunable restores the old behaviour and is ignored by older glibc versions.
     GLIBC_TUNABLES="${GLIBC_TUNABLES:-glibc.rtld.execstack=2}" \
@@ -112,6 +112,10 @@ if has R7; then
     echo "== R7: latent export (S2 frames 20/40/70, V3/V4 frame 40) + V3-vs-V4 differences"
     "$PYTHON" -W ignore scripts/paper/export_latents.py --checkpoint "$CKPT" --data-root "$DATA_ROOT" \
         --out "$PAPER/measurements/latents"
+fi
+if has R8; then
+    echo "== R8: core rotation per saved interval from the stored FLOWVPM particle velocities (data only)"
+    "$PYTHON" -W ignore scripts/paper/core_rotation.py --data-root "$DATA_ROOT" --out "$PAPER/measurements/core_rotation.json"
 fi
 if has tables; then
     echo "== tables (tab:tf_all, tab:rollout_all, tab:ablation) + numbers.md"
@@ -129,7 +133,8 @@ if has tables; then
     "$PYTHON" -W ignore scripts/paper/tables.py --eval-all "$EV/all" --exact "$EV/exact_sub2" \
         --exact-substeps "4=$EV/exact_sub4" "8=$EV/exact_sub8" "${rows[@]}" ${seeds[@]+--seeds "${seeds[@]}"} \
         --windows "$PAPER/measurements/windows.json" --timing "$PAPER/measurements/timing.json" --fmm "$PAPER/measurements/timing_fmm.json" \
-        --superres "$PAPER/measurements/latents/superres.json" --history "$RUN_DIR/history.json" --out "$PAPER/tables"
+        --superres "$PAPER/measurements/latents/superres.json" --core-rotation "$PAPER/measurements/core_rotation.json" \
+        --history "$RUN_DIR/history.json" --out "$PAPER/tables"
 fi
 if has figures; then
     echo "== figures P01, P03-P14, P16-P19"
