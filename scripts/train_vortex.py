@@ -63,7 +63,17 @@ def main():
         print(f"[resume] from {args.resume} at epoch {start_epoch}")
     elif args.init:
         ck = torch.load(args.init, map_location=device, weights_only=False)
-        model.load_state_dict(ck["model_state_dict"])
+        # The run's model config (after --set overrides) must describe the checkpoint's model: a mismatch that
+        # does not change tensor shapes (gamma_dynamics, frame, box centre, ...) would otherwise load silently.
+        # Only 'conservation' may differ (the long-horizon fine-tune switches the net-circulation projection on).
+        old = ck.get("model_config") or {}
+        diff = sorted(k for k in set(old) | set(cfg["model"])
+                      if k != "conservation" and old.get(k) != cfg["model"].get(k))
+        if diff:
+            raise SystemExit(f"[init] model config of {args.init} differs from this run in {diff}: "
+                             + "; ".join(f"{k}: checkpoint {old.get(k)!r} vs run {cfg['model'].get(k)!r}" for k in diff)
+                             + "  (pass the same --set model.* overrides as for the checkpoint)")
+        model.load_state_dict(ck["model_state_dict"])          # strict: refuses missing keys and shape mismatches
         trainer.ema.load_state_dict(ck["model_state_dict"])
         print(f"[init] weights from {args.init} (epoch {ck.get('epoch')})")
     trainer.fit(start_epoch, global_step)

@@ -162,7 +162,8 @@ def model_frame(model, x, g, s, q, dt, chunk_p, chunk_q):
     """One saved frame: advance the particles by dt and decode (u, J) on the grid nodes q."""
     chunked_decode(model, chunk_p)
     _, _, aux = model.step(x, g, s, dt)
-    enc = aux["encoding"]
+    model.__dict__.pop("decode", None)   # grid decode uses its own chunk_q (the particle chunk would split
+    enc = aux["encoding"]                # the M grid nodes into M/N pieces and add a ~1/N overhead)
     for a in range(0, len(q), chunk_q):
         model.decode(enc, q[a:a + chunk_q])
 
@@ -324,6 +325,18 @@ def main():
     gpu = torch.cuda.get_device_name(dev) if dev.type == "cuda" else "cpu"
     n_params = sum(p.numel() for p in model.parameters())
     out = Path(args.out)
+    # parts not run this time are kept from an existing file measured on the same GPU and checkpoint
+    if out.exists() and set(args.parts) != {"operator", "field", "frame"}:
+        old = json.loads(out.read_text())
+        om = old.get("meta", {})
+        if om.get("gpu") == gpu and om.get("checkpoint") == str(args.checkpoint):
+            if "operator" not in args.parts:
+                rows = old.get("particles", [])
+            if "field" not in args.parts:
+                field = old.get("field", [])
+            if "frame" not in args.parts:
+                frame, frame_grid = old.get("frame", []), old.get("frame_grid", [])
+            print(f"[R6] kept parts {sorted({'operator', 'field', 'frame'} - set(args.parts))} from {out}")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"meta": {"gpu": gpu, "torch": torch.__version__, "checkpoint": str(args.checkpoint),
                                         "n_parameters": n_params, "pair_search": "cell",

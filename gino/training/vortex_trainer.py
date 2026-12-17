@@ -363,8 +363,13 @@ class VortexTrainer:
 
     # -------------------------------------------------------------------- loop
     def score(self, metrics, joint):
-        s = (metrics["val_grid_u"] + metrics["val_particle_u"] + 0.25 * metrics["val_particle_J"]
-             + 0.5 * metrics["val_gamma_rate"])
+        # Optional (default: none): validation terms left out of the checkpoint score, for single-task ablations
+        # whose untrained outputs would otherwise steer the selection (e.g. ["val_grid_u"] for particle tasks only).
+        excluded = set(self.cfg.get("score_exclude", []) or [])
+        if excluded:
+            metrics = {k: v for k, v in metrics.items() if k not in excluded}
+        s = (metrics.get("val_grid_u", 0.0) + metrics.get("val_particle_u", 0.0)
+             + 0.25 * metrics.get("val_particle_J", 0.0) + 0.5 * metrics.get("val_gamma_rate", 0.0))
         if joint:
             s += metrics.get("val_step_x", 0.0) + 0.25 * metrics.get("val_step_gamma", 0.0) \
                 + metrics.get("val_rollout_mean_position_error", 0.0) \

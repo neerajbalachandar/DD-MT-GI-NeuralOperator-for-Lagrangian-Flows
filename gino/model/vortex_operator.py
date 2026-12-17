@@ -348,9 +348,12 @@ class VortexGINO(nn.Module):
         return circulation_centroid(x, gamma)
 
     # ------------------------------------------------------------------ encoder
-    def encode(self, x, gamma, sigma):
-        """Encode one particle set -> latent dict (co-moving or absolute frame)."""
-        center = self.frame_center(x, gamma)
+    def encode(self, x, gamma, sigma, center=None):
+        """Encode one particle set -> latent dict (co-moving or absolute frame).
+
+        ``center`` (optional, default None = the model's own frame centre) overrides the box centre; used only by
+        analyses that encode several particle sets in one common frame (superposition defect)."""
+        center = self.frame_center(x, gamma) if center is None else center
         half, spacing = self.box(x.device, x.dtype)
         idx = (x - center + half) / spacing                      # latent index units (x, y, z)
         cell_volume = spacing.prod()

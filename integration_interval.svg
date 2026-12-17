@@ -1,0 +1,701 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="183.0mm"
+   height="54.0mm"
+   viewBox="0 0 183.0 54.0"
+   version="1.1"
+   id="svg43"
+   sodipodi:docname="integration_interval.svg"
+   inkscape:version="1.4.4 (1:1.4.4+202605061432+dcaf3e7d9e)"
+   inkscape:export-filename="integration_interval.pdf"
+   inkscape:export-xdpi="300"
+   inkscape:export-ydpi="300"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns:c2pa="http://c2pa.org/manifest">
+  <sodipodi:namedview
+     id="namedview"
+     pagecolor="#ffffff"
+     inkscape:document-units="mm"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="9.5077848"
+     inkscape:cx="129.31509"
+     inkscape:cy="110.59358"
+     inkscape:window-width="2478"
+     inkscape:window-height="1369"
+     inkscape:window-x="82"
+     inkscape:window-y="34"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="L_02_repeated_substep"
+     showguides="true" />
+  <defs
+     id="defs6">
+    <marker
+       style="overflow:visible"
+       id="ArrowWide"
+       refX="0"
+       refY="0"
+       orient="auto-start-reverse"
+       inkscape:stockid="Wide arrow"
+       markerWidth="1"
+       markerHeight="1"
+       viewBox="0 0 1 1"
+       inkscape:isstock="true"
+       inkscape:collect="always"
+       preserveAspectRatio="xMidYMid">
+      <path
+         style="fill:none;stroke:context-stroke;stroke-width:1;stroke-linecap:butt"
+         d="M 3,-3 0,0 3,3"
+         transform="rotate(180,0.125,0)"
+         sodipodi:nodetypes="ccc"
+         id="path14" />
+    </marker>
+    <marker
+       id="a_dk"
+       viewBox="0 0 10 10"
+       refX="8"
+       refY="5"
+       markerWidth="4.2"
+       markerHeight="4.2"
+       orient="auto-start-reverse">
+      <path
+         d="M0,0 L10,5 L0,10 z"
+         fill="#2B2B2B"
+         id="path1" />
+    </marker>
+    <marker
+       id="a_or"
+       viewBox="0 0 10 10"
+       refX="8"
+       refY="5"
+       markerWidth="4.2"
+       markerHeight="4.2"
+       orient="auto-start-reverse">
+      <path
+         d="M0,0 L10,5 L0,10 z"
+         fill="#D55E00"
+         id="path2" />
+    </marker>
+    <marker
+       id="a_pu"
+       viewBox="0 0 10 10"
+       refX="8"
+       refY="5"
+       markerWidth="4.2"
+       markerHeight="4.2"
+       orient="auto-start-reverse">
+      <path
+         d="M0,0 L10,5 L0,10 z"
+         fill="#6A3D9A"
+         id="path3" />
+    </marker>
+    <marker
+       id="a_bl"
+       viewBox="0 0 10 10"
+       refX="8"
+       refY="5"
+       markerWidth="4.2"
+       markerHeight="4.2"
+       orient="auto-start-reverse">
+      <path
+         d="M0,0 L10,5 L0,10 z"
+         fill="#0072B2"
+         id="path4" />
+    </marker>
+    <marker
+       id="a_gr"
+       viewBox="0 0 10 10"
+       refX="8"
+       refY="5"
+       markerWidth="4.2"
+       markerHeight="4.2"
+       orient="auto-start-reverse">
+      <path
+         d="M0,0 L10,5 L0,10 z"
+         fill="#9A9A9A"
+         id="path5" />
+    </marker>
+    <marker
+       id="a_red"
+       viewBox="0 0 10 10"
+       refX="8"
+       refY="5"
+       markerWidth="4.2"
+       markerHeight="4.2"
+       orient="auto-start-reverse">
+      <path
+         d="M0,0 L10,5 L0,10 z"
+         fill="#D6604D"
+         id="path6" />
+    </marker>
+  </defs>
+  <g
+     inkscape:groupmode="layer"
+     inkscape:label="01 state at t"
+     id="L_01_state_at_t">
+    <text
+       x="3.2027187"
+       y="29.679237"
+       text-anchor="start"
+       style="font-weight:normal;font-size:2.87943px;font-family:'Latin Modern Roman', 'Times New Roman', serif;fill:#2b2b2b;stroke-width:1.02107"
+       id="text7"><tspan
+   style="font-style:italic;font-family:'Latin Modern Roman', 'Times New Roman', serif;stroke-width:1.02107"
+   id="tspan6">Y</tspan>(<tspan
+   style="font-style:italic;font-family:'Latin Modern Roman', 'Times New Roman', serif;stroke-width:1.02107"
+   id="tspan7">t</tspan>)</text>
+    <path
+       d="m 10.491112,28.629901 h 4.594839"
+       fill="none"
+       fill-opacity="1"
+       stroke="#2b2b2b"
+       stroke-width="0.380049"
+       stroke-linejoin="round"
+       marker-end="url(#a_dk)"
+       id="path7" />
+  </g>
+  <g
+     inkscape:groupmode="layer"
+     inkscape:label="02 repeated substep"
+     id="L_02_repeated_substep">
+    <rect
+       x="16.879406"
+       y="19.431015"
+       width="48.777058"
+       height="19.179083"
+       rx="1.3302833"
+       fill="none"
+       fill-opacity="1"
+       stroke="#9a9a9a"
+       stroke-width="0.331673"
+       stroke-dasharray="1, 0.6"
+       id="rect7" />
+    <rect
+       x="19.441721"
+       y="23.414789"
+       width="12.749758"
+       height="9.5623178"
+       rx="0.63748789"
+       fill="#ffffff"
+       fill-opacity="1"
+       stroke="#d55e00"
+       stroke-width="0.444892"
+       id="rect8" />
+    <path
+       d="m 23.904136,31.383388 4.887407,-5.737391"
+       fill="none"
+       fill-opacity="1"
+       stroke="#2b2b2b"
+       stroke-width="0.39546"
+       stroke-linejoin="round"
+       marker-end="url(#a_dk)"
+       id="path8" />
+    <path
+       d="m 23.904136,31.383388 0.849985,-6.162383"
+       fill="none"
+       fill-opacity="1"
+       stroke="#d55e00"
+       stroke-width="0.39546"
+       stroke-linejoin="round"
+       marker-end="url(#a_or)"
+       id="path9" />
+    <path
+       d="m 24.860368,27.877204 a 3.8249273,3.8249273 0 0 1 1.699968,0.424992"
+       fill="none"
+       stroke="#d55e00"
+       stroke-width="0.296595"
+       marker-end="url(#a_or)"
+       id="path10" />
+    <text
+       x="21.566679"
+       y="27.877207"
+       text-anchor="middle"
+       style="font-weight:normal;font-size:2.62432px;font-family:'Latin Modern Roman', 'Times New Roman', serif;fill:#d55e00;stroke-width:1.06247"
+       id="text10"><tspan
+         style="font-weight:bold;font-family:'Latin Modern Roman', 'Times New Roman', serif;stroke-width:1.06247"
+         id="tspan10">Γ</tspan></text>
+    <text
+       x="30.49151"
+       y="31.489635"
+       text-anchor="middle"
+       style="font-weight:normal;font-size:2.62432px;font-family:'Latin Modern Roman', 'Times New Roman', serif;fill:#2b2b2b;stroke-width:1.06247"
+       id="text11"><tspan
+         style="font-weight:bold;font-family:'Latin Modern Roman', 'Times New Roman', serif;stroke-width:1.06247"
+         id="tspan11">ω</tspan></text>
+    <path
+       d="m 33.096779,28.585542 h 5.816045"
+       fill="none"
+       fill-opacity="1"
+       stroke="#2b2b2b"
+       stroke-width="0.638479"
+       stroke-linejoin="round"
+       marker-end="url(#a_dk)"
+       id="path11"
+       style="stroke-width:0.338;stroke-dasharray:none" />
+    <rect
+       x="40.141422"
+       y="23.414789"
+       width="23.374556"
+       height="9.5623178"
+       rx="0.63748789"
+       fill="#ffffff"
+       fill-opacity="1"
+       stroke="#6a3d9a"
+       stroke-width="0.444892"
+       id="rect11" />
+    <circle
+       cx="43.860104"
+       cy="28.19595"
+       r="1.3280997"
+       fill="#6a3d9a"
+       fill-opacity="0.35"
+       stroke="#6a3d9a"
+       stroke-width="0.296595"
+       id="circle11" />
+    <circle
+       cx="49.172501"
+       cy="28.19595"
+       r="1.3280997"
+       fill="#6a3d9a"
+       fill-opacity="0.35"
+       stroke="#6a3d9a"
+       stroke-width="0.296595"
+       id="circle12" />
+    <circle
+       cx="54.484898"
+       cy="28.19595"
+       r="1.3280997"
+       fill="#6a3d9a"
+       fill-opacity="0.35"
+       stroke="#6a3d9a"
+       stroke-width="0.296595"
+       id="circle13" />
+    <circle
+       cx="59.797298"
+       cy="28.19595"
+       r="1.3280997"
+       fill="#6a3d9a"
+       fill-opacity="0.35"
+       stroke="#6a3d9a"
+       stroke-width="0.296595"
+       id="circle14" />
+    <path
+       d="m 62.618207,19.14478 c 0,-8.990179 -42.558505,-8.990179 -42.558505,-0.528833"
+       fill="none"
+       stroke="#2b2b2b"
+       stroke-width="0.416197"
+       marker-end="url(#a_dk)"
+       id="path15"
+       style="marker-end:url(#ArrowWide)" />
+    <text
+       x="41.745506"
+       y="11.296297"
+       text-anchor="middle"
+       style="font-weight:normal;font-size:2.62432px;font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;fill:#2b2b2b;stroke-width:1.06247"
+       id="text16">2 substeps of Δ<tspan
+   style="font-style:italic;font-family:'Latin Modern Roman', 'Times New Roman', serif;stroke-width:1.06247"
+   id="tspan15">t</tspan>/2</text>
+    <text
+       xml:space="preserve"
+       style="font-size:2.22967px;font-family:'Latin Modern Sans';-inkscape-font-specification:'Latin Modern Sans';writing-mode:lr-tb;direction:ltr;fill:#6a3d9a;stroke:#6a3d9a;stroke-width:0.0902905;stroke-dasharray:none;stroke-opacity:1;fill-opacity:1"
+       x="41.871586"
+       y="35.893925"
+       id="text1"><tspan
+         sodipodi:role="line"
+         id="tspan1"
+         style="fill:#6a3d9a;fill-opacity:1;stroke:#6a3d9a;stroke-width:0.0902905;stroke-dasharray:none;stroke-opacity:1"
+         x="41.871586"
+         y="35.893925">RK4, 4 operator calls</tspan></text>
+    <text
+       xml:space="preserve"
+       style="font-size:2.22967px;font-family:'Latin Modern Sans';-inkscape-font-specification:'Latin Modern Sans';writing-mode:lr-tb;direction:ltr;fill:#d55e00;stroke:#d55e00;stroke-width:0.0902905;stroke-dasharray:none;stroke-opacity:1;fill-opacity:1"
+       x="21.557758"
+       y="35.850529"
+       id="text1-6"><tspan
+         sodipodi:role="line"
+         id="tspan1-7"
+         style="fill:#d55e00;fill-opacity:1;stroke:#d55e00;stroke-width:0.0902905;stroke-dasharray:none;stroke-opacity:1"
+         x="21.557758"
+         y="35.850529">relax, x2</tspan></text>
+  </g>
+  <g
+     inkscape:groupmode="layer"
+     inkscape:label="03 residual and projection"
+     id="L_03_residual_and_projection">
+    <path
+       d="m 65.962293,28.658163 h 3.982194"
+       fill="none"
+       fill-opacity="1"
+       stroke="#2b2b2b"
+       stroke-width="0.380049"
+       stroke-linejoin="round"
+       marker-end="url(#a_dk)"
+       id="path16"
+       style="stroke-width:0.38;stroke-dasharray:none" />
+    <rect
+       x="70.352913"
+       y="24.063324"
+       width="10.210752"
+       height="9.1896763"
+       rx="0.61264515"
+       fill="#d9d9d9"
+       fill-opacity="1"
+       stroke="#2b2b2b"
+       stroke-width="0.332543"
+       id="rect16" />
+    <text
+       x="75.458298"
+       y="29.536287"
+       text-anchor="middle"
+       style="font-weight:normal;font-size:2.52205px;font-family:'Latin Modern Roman', 'Times New Roman', serif;fill:#2b2b2b;stroke-width:1.02107"
+       id="text17"><tspan
+         style="font-style:italic;font-weight:bold;font-family:'Latin Modern Roman', 'Times New Roman', serif;stroke-width:1.02107"
+         id="tspan16">r</tspan><tspan
+         style="font-style:italic;font-size:1.81547px;font-family:'Latin Modern Roman', 'Times New Roman', serif;stroke-width:1.02107"
+         baseline-shift="-25%"
+         id="tspan17">θ</tspan></text>
+    <text
+       x="75.458298"
+       y="36.928867"
+       text-anchor="middle"
+       style="font-weight:normal;font-size:2.52205px;font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;fill:#2b2b2b;stroke-width:1.02107"
+       id="text18">residual</text>
+    <path
+       d="m 80.869992,28.658163 h 2.756904"
+       fill="none"
+       fill-opacity="1"
+       stroke="#2b2b2b"
+       stroke-width="0.380049"
+       stroke-linejoin="round"
+       marker-end="url(#a_dk)"
+       id="path18" />
+    <rect
+       x="84.035332"
+       y="24.063324"
+       width="15.316128"
+       height="9.1896763"
+       rx="0.61264515"
+       fill="#ffffff"
+       fill-opacity="1"
+       stroke="#9a9a9a"
+       stroke-width="0.427555"
+       stroke-dasharray="1, 0.6"
+       id="rect18" />
+    <text
+       x="91.693382"
+       y="29.781345"
+       text-anchor="middle"
+       style="font-weight:normal;font-size:2.52205px;font-family:'Latin Modern Roman', 'Times New Roman', serif;fill:#9a9a9a;stroke-width:1.02107"
+       id="text19">Σ<tspan
+   style="font-weight:bold;font-family:'Latin Modern Roman', 'Times New Roman', serif;stroke-width:1.02107"
+   id="tspan18">Γ</tspan><tspan
+   style="font-style:italic;font-size:1.81547px;font-family:'Latin Modern Roman', 'Times New Roman', serif;stroke-width:1.02107"
+   baseline-shift="-25%"
+   id="tspan19">p</tspan> fixed</text>
+    <text
+       x="91.693382"
+       y="36.928867"
+       text-anchor="middle"
+       style="font-weight:normal;font-size:2.52205px;font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;fill:#9a9a9a;stroke-width:1.02107"
+       id="text20">fine-tuned</text>
+  </g>
+  <g
+     inkscape:groupmode="layer"
+     inkscape:label="04 state at t + dt"
+     id="L_04_state_at_t_dt">
+    <path
+       d="m 99.657772,28.658163 h 3.573778"
+       fill="none"
+       fill-opacity="1"
+       stroke="#2b2b2b"
+       stroke-width="0.380049"
+       stroke-linejoin="round"
+       marker-end="url(#a_dk)"
+       id="path20" />
+    <text
+       x="104.0484"
+       y="29.679237"
+       text-anchor="start"
+       style="font-weight:normal;font-size:2.87943px;font-family:'Latin Modern Roman', 'Times New Roman', serif;fill:#2b2b2b;stroke-width:1.02107"
+       id="text22"><tspan
+   style="font-style:italic;font-family:'Latin Modern Roman', 'Times New Roman', serif;stroke-width:1.02107"
+   id="tspan20">Y</tspan>(<tspan
+   style="font-style:italic;font-family:'Latin Modern Roman', 'Times New Roman', serif;stroke-width:1.02107"
+   id="tspan21">t</tspan> + Δ<tspan
+   style="font-style:italic;font-family:'Latin Modern Roman', 'Times New Roman', serif;stroke-width:1.02107"
+   id="tspan22">t</tspan>)</text>
+  </g>
+  <g
+     inkscape:groupmode="layer"
+     inkscape:label="05 axes"
+     id="L_05_axes">
+    <path
+       d="M132.00,16.00 L132.00,43.00 L180.00,43.00"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.4"
+       stroke-linejoin="round"
+       id="path22" />
+    <path
+       d="M132.00,43.00 L132.00,44.00"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.3"
+       stroke-linejoin="round"
+       id="path23" />
+    <text
+       x="132.00"
+       y="46.60"
+       text-anchor="middle"
+       style="font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;font-size:2.47px;font-weight:normal;fill:#2B2B2B"
+       id="text23">0</text>
+    <path
+       d="M148.00,43.00 L148.00,44.00"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.3"
+       stroke-linejoin="round"
+       id="path24" />
+    <text
+       x="148.00"
+       y="46.60"
+       text-anchor="middle"
+       style="font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;font-size:2.47px;font-weight:normal;fill:#2B2B2B"
+       id="text24">1</text>
+    <path
+       d="M164.00,43.00 L164.00,44.00"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.3"
+       stroke-linejoin="round"
+       id="path25" />
+    <text
+       x="164.00"
+       y="46.60"
+       text-anchor="middle"
+       style="font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;font-size:2.47px;font-weight:normal;fill:#2B2B2B"
+       id="text25">2</text>
+    <path
+       d="M180.00,43.00 L180.00,44.00"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.3"
+       stroke-linejoin="round"
+       id="path26" />
+    <text
+       x="180.00"
+       y="46.60"
+       text-anchor="middle"
+       style="font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;font-size:2.47px;font-weight:normal;fill:#2B2B2B"
+       id="text26">3</text>
+    <path
+       d="M131.00,43.00 L132.00,43.00"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.3"
+       stroke-linejoin="round"
+       id="path27" />
+    <text
+       x="130.40"
+       y="43.90"
+       text-anchor="end"
+       style="font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;font-size:2.47px;font-weight:normal;fill:#2B2B2B"
+       id="text27">0.4</text>
+    <path
+       d="M131.00,32.20 L132.00,32.20"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.3"
+       stroke-linejoin="round"
+       id="path28" />
+    <text
+       x="130.40"
+       y="33.10"
+       text-anchor="end"
+       style="font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;font-size:2.47px;font-weight:normal;fill:#2B2B2B"
+       id="text28">0.7</text>
+    <path
+       d="M131.00,21.40 L132.00,21.40"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.3"
+       stroke-linejoin="round"
+       id="path29" />
+    <text
+       x="130.40"
+       y="22.30"
+       text-anchor="end"
+       style="font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;font-size:2.47px;font-weight:normal;fill:#2B2B2B"
+       id="text29">1.0</text>
+    <text
+       x="156.00"
+       y="51.00"
+       text-anchor="middle"
+       style="font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;font-size:2.47px;font-weight:normal;fill:#2B2B2B"
+       id="text30"><tspan
+   style="font-family:'Latin Modern Roman', 'Times New Roman', serif;font-style:italic"
+   id="tspan29">θ</tspan> per interval (rad)</text>
+    <text
+       transform="translate(123.40,29.50) rotate(-90)"
+       text-anchor="middle"
+       style="font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;font-size:2.47px;fill:#2B2B2B"
+       id="text31">amplitude</text>
+  </g>
+  <g
+     inkscape:groupmode="layer"
+     inkscape:label="06 curves"
+     id="L_06_curves">
+    <path
+       d="M132.00,21.40 L180.00,21.40"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#9A9A9A"
+       stroke-width="0.3"
+       stroke-linejoin="round"
+       stroke-dasharray="0.8,0.6"
+       id="path31" />
+    <path
+       d="M132.00,21.40 L132.08,21.40 L132.16,21.40 L132.24,21.40 L132.32,21.39 L132.40,21.39 L132.48,21.38 L132.56,21.38 L132.64,21.37 L132.72,21.36 L132.80,21.36 L132.88,21.35 L132.96,21.34 L133.04,21.32 L133.12,21.31 L133.20,21.30 L133.28,21.28 L133.36,21.27 L133.44,21.25 L133.52,21.24 L133.60,21.22 L133.68,21.20 L133.76,21.18 L133.84,21.16 L133.92,21.14 L134.00,21.12 L134.08,21.10 L134.16,21.07 L134.24,21.05 L134.32,21.02 L134.40,21.00 L134.48,20.97 L134.56,20.94 L134.64,20.91 L134.72,20.88 L134.80,20.85 L134.88,20.82 L134.96,20.79 L135.04,20.76 L135.12,20.72 L135.20,20.69 L135.28,20.65 L135.36,20.61 L135.44,20.58 L135.52,20.54 L135.60,20.50 L135.68,20.46 L135.76,20.42 L135.84,20.38 L135.92,20.34 L136.00,20.29 L136.08,20.25 L136.16,20.20 L136.24,20.16 L136.32,20.11 L136.40,20.06 L136.48,20.02 L136.56,19.97 L136.64,19.92 L136.72,19.87 L136.80,19.81 L136.88,19.76 L136.96,19.71 L137.04,19.66 L137.12,19.60 L137.20,19.55 L137.28,19.49 L137.36,19.43 L137.44,19.38 L137.52,19.32 L137.60,19.26 L137.68,19.20 L137.76,19.14 L137.84,19.08 L137.92,19.01 L138.00,18.95 L138.08,18.89 L138.16,18.82 L138.24,18.76 L138.32,18.69 L138.40,18.63 L138.48,18.56 L138.56,18.49 L138.64,18.42 L138.72,18.35 L138.80,18.28 L138.88,18.21 L138.96,18.14 L139.04,18.07 L139.12,18.00 L139.20,17.92 L139.28,17.85 L139.36,17.77 L139.44,17.70 L139.52,17.62 L139.60,17.55 L139.68,17.47 L139.76,17.39 L139.84,17.31 L139.92,17.23 L140.00,17.15 L140.08,17.07 L140.16,16.99 L140.24,16.91 L140.32,16.82 L140.40,16.74 L140.48,16.66 L140.56,16.57 L140.64,16.49 L140.72,16.40 L140.80,16.31 L140.88,16.23 L140.96,16.14 L141.04,16.05"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#9A9A9A"
+       stroke-width="0.5"
+       stroke-linejoin="round"
+       id="path32" />
+    <path
+       d="M132.00,21.40 L132.08,21.40 L132.16,21.40 L132.24,21.40 L132.32,21.40 L132.40,21.40 L132.48,21.40 L132.56,21.40 L132.64,21.40 L132.72,21.40 L132.80,21.40 L132.88,21.40 L132.96,21.40 L133.04,21.40 L133.12,21.40 L133.20,21.40 L133.28,21.40 L133.36,21.40 L133.44,21.40 L133.52,21.40 L133.60,21.40 L133.68,21.40 L133.76,21.40 L133.84,21.40 L133.92,21.40 L134.00,21.40 L134.08,21.40 L134.16,21.40 L134.24,21.40 L134.32,21.40 L134.40,21.40 L134.48,21.40 L134.56,21.40 L134.64,21.40 L134.72,21.40 L134.80,21.40 L134.88,21.40 L134.96,21.40 L135.04,21.40 L135.12,21.40 L135.20,21.40 L135.28,21.40 L135.36,21.40 L135.44,21.40 L135.52,21.40 L135.60,21.40 L135.68,21.40 L135.76,21.40 L135.84,21.40 L135.92,21.40 L136.00,21.40 L136.08,21.40 L136.16,21.40 L136.24,21.40 L136.32,21.40 L136.40,21.40 L136.48,21.40 L136.56,21.40 L136.64,21.40 L136.72,21.40 L136.80,21.40 L136.88,21.40 L136.96,21.40 L137.04,21.40 L137.12,21.40 L137.20,21.40 L137.28,21.40 L137.36,21.40 L137.44,21.40 L137.52,21.40 L137.60,21.40 L137.68,21.40 L137.76,21.40 L137.84,21.40 L137.92,21.40 L138.00,21.40 L138.08,21.40 L138.16,21.40 L138.24,21.40 L138.32,21.40 L138.40,21.40 L138.48,21.40 L138.56,21.40 L138.64,21.40 L138.72,21.40 L138.80,21.40 L138.88,21.40 L138.96,21.40 L139.04,21.40 L139.12,21.40 L139.20,21.40 L139.28,21.40 L139.36,21.40 L139.44,21.40 L139.52,21.40 L139.60,21.40 L139.68,21.40 L139.76,21.40 L139.84,21.40 L139.92,21.40 L140.00,21.40 L140.08,21.40 L140.16,21.40 L140.24,21.40 L140.32,21.40 L140.40,21.41 L140.48,21.41 L140.56,21.41 L140.64,21.41 L140.72,21.41 L140.80,21.41 L140.88,21.41 L140.96,21.41 L141.04,21.41 L141.12,21.41 L141.20,21.41 L141.28,21.41 L141.36,21.41 L141.44,21.41 L141.52,21.41 L141.60,21.41 L141.68,21.41 L141.76,21.41 L141.84,21.41 L141.92,21.41 L142.00,21.41 L142.08,21.41 L142.16,21.42 L142.24,21.42 L142.32,21.42 L142.40,21.42 L142.48,21.42 L142.56,21.42 L142.64,21.42 L142.72,21.42 L142.80,21.42 L142.88,21.42 L142.96,21.42 L143.04,21.43 L143.12,21.43 L143.20,21.43 L143.28,21.43 L143.36,21.43 L143.44,21.43 L143.52,21.43 L143.60,21.43 L143.68,21.44 L143.76,21.44 L143.84,21.44 L143.92,21.44 L144.00,21.44 L144.08,21.44 L144.16,21.44 L144.24,21.45 L144.32,21.45 L144.40,21.45 L144.48,21.45 L144.56,21.45 L144.64,21.46 L144.72,21.46 L144.80,21.46 L144.88,21.46 L144.96,21.46 L145.04,21.47 L145.12,21.47 L145.20,21.47 L145.28,21.47 L145.36,21.48 L145.44,21.48 L145.52,21.48 L145.60,21.49 L145.68,21.49 L145.76,21.49 L145.84,21.50 L145.92,21.50 L146.00,21.50 L146.08,21.51 L146.16,21.51 L146.24,21.51 L146.32,21.52 L146.40,21.52 L146.48,21.52 L146.56,21.53 L146.64,21.53 L146.72,21.54 L146.80,21.54 L146.88,21.54 L146.96,21.55 L147.04,21.55 L147.12,21.56 L147.20,21.56 L147.28,21.57 L147.36,21.57 L147.44,21.58 L147.52,21.58 L147.60,21.59 L147.68,21.60 L147.76,21.60 L147.84,21.61 L147.92,21.61 L148.00,21.62 L148.08,21.63 L148.16,21.63 L148.24,21.64 L148.32,21.65 L148.40,21.65 L148.48,21.66 L148.56,21.67 L148.64,21.67 L148.72,21.68 L148.80,21.69 L148.88,21.70 L148.96,21.71 L149.04,21.71 L149.12,21.72 L149.20,21.73 L149.28,21.74 L149.36,21.75 L149.44,21.76 L149.52,21.77 L149.60,21.78 L149.68,21.79 L149.76,21.80 L149.84,21.81 L149.92,21.82 L150.00,21.83 L150.08,21.84 L150.16,21.85 L150.24,21.86 L150.32,21.87 L150.40,21.89 L150.48,21.90 L150.56,21.91 L150.64,21.92 L150.72,21.94 L150.80,21.95 L150.88,21.96 L150.96,21.98 L151.04,21.99 L151.12,22.00 L151.20,22.02 L151.28,22.03 L151.36,22.05 L151.44,22.06 L151.52,22.08 L151.60,22.09 L151.68,22.11 L151.76,22.13 L151.84,22.14 L151.92,22.16 L152.00,22.18 L152.08,22.19 L152.16,22.21 L152.24,22.23 L152.32,22.25 L152.40,22.27 L152.48,22.29 L152.56,22.30 L152.64,22.32 L152.72,22.34 L152.80,22.36 L152.88,22.39 L152.96,22.41 L153.04,22.43 L153.12,22.45 L153.20,22.47 L153.28,22.49 L153.36,22.52 L153.44,22.54 L153.52,22.56 L153.60,22.59 L153.68,22.61 L153.76,22.64 L153.84,22.66 L153.92,22.69 L154.00,22.71 L154.08,22.74 L154.16,22.77 L154.24,22.79 L154.32,22.82 L154.40,22.85 L154.48,22.88 L154.56,22.91 L154.64,22.94 L154.72,22.97 L154.80,23.00 L154.88,23.03 L154.96,23.06 L155.04,23.09 L155.12,23.12 L155.20,23.16 L155.28,23.19 L155.36,23.22 L155.44,23.26 L155.52,23.29 L155.60,23.33 L155.68,23.36 L155.76,23.40 L155.84,23.43 L155.92,23.47 L156.00,23.51 L156.08,23.55 L156.16,23.59 L156.24,23.62 L156.32,23.66 L156.40,23.70 L156.48,23.74 L156.56,23.79 L156.64,23.83 L156.72,23.87 L156.80,23.91 L156.88,23.96 L156.96,24.00 L157.04,24.05 L157.12,24.09 L157.20,24.14 L157.28,24.18 L157.36,24.23 L157.44,24.28 L157.52,24.33 L157.60,24.38 L157.68,24.42 L157.76,24.47 L157.84,24.53 L157.92,24.58 L158.00,24.63 L158.08,24.68 L158.16,24.73 L158.24,24.79 L158.32,24.84 L158.40,24.90 L158.48,24.95 L158.56,25.01 L158.64,25.07 L158.72,25.13 L158.80,25.18 L158.88,25.24 L158.96,25.30 L159.04,25.36 L159.12,25.42 L159.20,25.49 L159.28,25.55 L159.36,25.61 L159.44,25.68 L159.52,25.74 L159.60,25.81 L159.68,25.87 L159.76,25.94 L159.84,26.01 L159.92,26.08 L160.00,26.14 L160.08,26.21 L160.16,26.28 L160.24,26.36 L160.32,26.43 L160.40,26.50 L160.48,26.57 L160.56,26.65 L160.64,26.72 L160.72,26.80 L160.80,26.88 L160.88,26.95 L160.96,27.03 L161.04,27.11 L161.12,27.19 L161.20,27.27 L161.28,27.35 L161.36,27.43 L161.44,27.52 L161.52,27.60 L161.60,27.68 L161.68,27.77 L161.76,27.85 L161.84,27.94 L161.92,28.03 L162.00,28.12 L162.08,28.20 L162.16,28.29 L162.24,28.38 L162.32,28.48 L162.40,28.57 L162.48,28.66 L162.56,28.75 L162.64,28.85 L162.72,28.94 L162.80,29.04 L162.88,29.14 L162.96,29.23 L163.04,29.33 L163.12,29.43 L163.20,29.53 L163.28,29.63 L163.36,29.73 L163.44,29.83 L163.52,29.94 L163.60,30.04 L163.68,30.14 L163.76,30.25 L163.84,30.35 L163.92,30.46 L164.00,30.57 L164.08,30.67 L164.16,30.78 L164.24,30.89 L164.32,31.00 L164.40,31.11 L164.48,31.22 L164.56,31.34 L164.64,31.45 L164.72,31.56 L164.80,31.67 L164.88,31.79 L164.96,31.90 L165.04,32.02 L165.12,32.13 L165.20,32.25 L165.28,32.37 L165.36,32.48 L165.44,32.60 L165.52,32.72 L165.60,32.84 L165.68,32.96 L165.76,33.08 L165.84,33.20 L165.92,33.32 L166.00,33.44 L166.08,33.56 L166.16,33.68 L166.24,33.80 L166.32,33.92 L166.40,34.05 L166.48,34.17 L166.56,34.29 L166.64,34.41 L166.72,34.53 L166.80,34.66 L166.88,34.78 L166.96,34.90 L167.04,35.02 L167.12,35.15 L167.20,35.27 L167.28,35.39 L167.36,35.51 L167.44,35.63 L167.52,35.75 L167.60,35.87 L167.68,35.99 L167.76,36.11 L167.84,36.23 L167.92,36.34 L168.00,36.46 L168.08,36.58 L168.16,36.69 L168.24,36.80 L168.32,36.92 L168.40,37.03 L168.48,37.14 L168.56,37.25 L168.64,37.36 L168.72,37.46 L168.80,37.57 L168.88,37.67 L168.96,37.77 L169.04,37.87 L169.12,37.97 L169.20,38.06 L169.28,38.15 L169.36,38.25 L169.44,38.33 L169.52,38.42 L169.60,38.50 L169.68,38.58 L169.76,38.66 L169.84,38.73 L169.92,38.80 L170.00,38.87 L170.08,38.94 L170.16,39.00 L170.24,39.05 L170.32,39.11 L170.40,39.16 L170.48,39.20 L170.56,39.24 L170.64,39.28 L170.72,39.31 L170.80,39.34 L170.88,39.36 L170.96,39.38 L171.04,39.39 L171.12,39.40 L171.20,39.40 L171.28,39.40 L171.36,39.39 L171.44,39.37 L171.52,39.35 L171.60,39.33 L171.68,39.30 L171.76,39.26 L171.84,39.21 L171.92,39.16 L172.00,39.11 L172.08,39.04 L172.16,38.97 L172.24,38.90 L172.32,38.81 L172.40,38.72 L172.48,38.63 L172.56,38.52 L172.64,38.41 L172.72,38.30 L172.80,38.17 L172.88,38.04 L172.96,37.91 L173.04,37.76 L173.12,37.61 L173.20,37.45 L173.28,37.29 L173.36,37.12 L173.44,36.94 L173.52,36.76 L173.60,36.56 L173.68,36.37 L173.76,36.16 L173.84,35.95 L173.92,35.73 L174.00,35.51 L174.08,35.27 L174.16,35.04 L174.24,34.79 L174.32,34.54 L174.40,34.28 L174.48,34.02 L174.56,33.75 L174.64,33.48 L174.72,33.19 L174.80,32.91 L174.88,32.61 L174.96,32.31 L175.04,32.01 L175.12,31.70 L175.20,31.38 L175.28,31.06 L175.36,30.73 L175.44,30.39 L175.52,30.05 L175.60,29.71 L175.68,29.36 L175.76,29.00 L175.84,28.64 L175.92,28.27 L176.00,27.90 L176.08,27.52 L176.16,27.14 L176.24,26.75 L176.32,26.36 L176.40,25.96 L176.48,25.56 L176.56,25.15 L176.64,24.74 L176.72,24.32 L176.80,23.90 L176.88,23.47 L176.96,23.04 L177.04,22.60 L177.12,22.16 L177.20,21.71 L177.28,21.26 L177.36,20.80 L177.44,20.34 L177.52,19.87 L177.60,19.40 L177.68,18.93 L177.76,18.45 L177.84,17.97 L177.92,17.48 L178.00,16.98 L178.08,16.49"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#4D4D4D"
+       stroke-width="0.6"
+       stroke-linejoin="round"
+       id="path33" />
+    <path
+       d="M132.00,21.40 L132.08,21.40 L132.16,21.40 L132.24,21.40 L132.32,21.40 L132.40,21.40 L132.48,21.40 L132.56,21.40 L132.64,21.40 L132.72,21.40 L132.80,21.40 L132.88,21.40 L132.96,21.40 L133.04,21.40 L133.12,21.40 L133.20,21.40 L133.28,21.40 L133.36,21.40 L133.44,21.40 L133.52,21.40 L133.60,21.40 L133.68,21.40 L133.76,21.40 L133.84,21.40 L133.92,21.40 L134.00,21.40 L134.08,21.40 L134.16,21.40 L134.24,21.40 L134.32,21.40 L134.40,21.40 L134.48,21.40 L134.56,21.40 L134.64,21.40 L134.72,21.40 L134.80,21.40 L134.88,21.40 L134.96,21.40 L135.04,21.40 L135.12,21.40 L135.20,21.40 L135.28,21.40 L135.36,21.40 L135.44,21.40 L135.52,21.40 L135.60,21.40 L135.68,21.40 L135.76,21.40 L135.84,21.40 L135.92,21.40 L136.00,21.40 L136.08,21.40 L136.16,21.40 L136.24,21.40 L136.32,21.40 L136.40,21.40 L136.48,21.40 L136.56,21.40 L136.64,21.40 L136.72,21.40 L136.80,21.40 L136.88,21.40 L136.96,21.40 L137.04,21.40 L137.12,21.40 L137.20,21.40 L137.28,21.40 L137.36,21.40 L137.44,21.40 L137.52,21.40 L137.60,21.40 L137.68,21.40 L137.76,21.40 L137.84,21.40 L137.92,21.40 L138.00,21.40 L138.08,21.40 L138.16,21.40 L138.24,21.40 L138.32,21.40 L138.40,21.40 L138.48,21.40 L138.56,21.40 L138.64,21.40 L138.72,21.40 L138.80,21.40 L138.88,21.40 L138.96,21.40 L139.04,21.40 L139.12,21.40 L139.20,21.40 L139.28,21.40 L139.36,21.40 L139.44,21.40 L139.52,21.40 L139.60,21.40 L139.68,21.40 L139.76,21.40 L139.84,21.40 L139.92,21.40 L140.00,21.40 L140.08,21.40 L140.16,21.40 L140.24,21.40 L140.32,21.40 L140.40,21.40 L140.48,21.40 L140.56,21.40 L140.64,21.40 L140.72,21.40 L140.80,21.40 L140.88,21.40 L140.96,21.40 L141.04,21.40 L141.12,21.40 L141.20,21.40 L141.28,21.40 L141.36,21.40 L141.44,21.40 L141.52,21.40 L141.60,21.40 L141.68,21.40 L141.76,21.40 L141.84,21.40 L141.92,21.40 L142.00,21.40 L142.08,21.40 L142.16,21.40 L142.24,21.40 L142.32,21.40 L142.40,21.40 L142.48,21.40 L142.56,21.40 L142.64,21.40 L142.72,21.40 L142.80,21.40 L142.88,21.40 L142.96,21.40 L143.04,21.40 L143.12,21.40 L143.20,21.40 L143.28,21.40 L143.36,21.40 L143.44,21.40 L143.52,21.40 L143.60,21.40 L143.68,21.40 L143.76,21.40 L143.84,21.40 L143.92,21.40 L144.00,21.40 L144.08,21.40 L144.16,21.40 L144.24,21.40 L144.32,21.40 L144.40,21.40 L144.48,21.40 L144.56,21.40 L144.64,21.40 L144.72,21.40 L144.80,21.40 L144.88,21.40 L144.96,21.40 L145.04,21.40 L145.12,21.40 L145.20,21.40 L145.28,21.40 L145.36,21.40 L145.44,21.40 L145.52,21.40 L145.60,21.40 L145.68,21.40 L145.76,21.40 L145.84,21.40 L145.92,21.40 L146.00,21.40 L146.08,21.40 L146.16,21.40 L146.24,21.40 L146.32,21.40 L146.40,21.40 L146.48,21.40 L146.56,21.40 L146.64,21.40 L146.72,21.40 L146.80,21.40 L146.88,21.40 L146.96,21.41 L147.04,21.41 L147.12,21.41 L147.20,21.41 L147.28,21.41 L147.36,21.41 L147.44,21.41 L147.52,21.41 L147.60,21.41 L147.68,21.41 L147.76,21.41 L147.84,21.41 L147.92,21.41 L148.00,21.41 L148.08,21.41 L148.16,21.41 L148.24,21.41 L148.32,21.41 L148.40,21.41 L148.48,21.41 L148.56,21.41 L148.64,21.41 L148.72,21.41 L148.80,21.41 L148.88,21.41 L148.96,21.41 L149.04,21.41 L149.12,21.41 L149.20,21.41 L149.28,21.41 L149.36,21.41 L149.44,21.41 L149.52,21.41 L149.60,21.41 L149.68,21.41 L149.76,21.41 L149.84,21.41 L149.92,21.41 L150.00,21.42 L150.08,21.42 L150.16,21.42 L150.24,21.42 L150.32,21.42 L150.40,21.42 L150.48,21.42 L150.56,21.42 L150.64,21.42 L150.72,21.42 L150.80,21.42 L150.88,21.42 L150.96,21.42 L151.04,21.42 L151.12,21.42 L151.20,21.42 L151.28,21.42 L151.36,21.42 L151.44,21.42 L151.52,21.42 L151.60,21.43 L151.68,21.43 L151.76,21.43 L151.84,21.43 L151.92,21.43 L152.00,21.43 L152.08,21.43 L152.16,21.43 L152.24,21.43 L152.32,21.43 L152.40,21.43 L152.48,21.43 L152.56,21.43 L152.64,21.43 L152.72,21.43 L152.80,21.44 L152.88,21.44 L152.96,21.44 L153.04,21.44 L153.12,21.44 L153.20,21.44 L153.28,21.44 L153.36,21.44 L153.44,21.44 L153.52,21.44 L153.60,21.44 L153.68,21.45 L153.76,21.45 L153.84,21.45 L153.92,21.45 L154.00,21.45 L154.08,21.45 L154.16,21.45 L154.24,21.45 L154.32,21.45 L154.40,21.46 L154.48,21.46 L154.56,21.46 L154.64,21.46 L154.72,21.46 L154.80,21.46 L154.88,21.46 L154.96,21.46 L155.04,21.47 L155.12,21.47 L155.20,21.47 L155.28,21.47 L155.36,21.47 L155.44,21.47 L155.52,21.47 L155.60,21.47 L155.68,21.48 L155.76,21.48 L155.84,21.48 L155.92,21.48 L156.00,21.48 L156.08,21.48 L156.16,21.49 L156.24,21.49 L156.32,21.49 L156.40,21.49 L156.48,21.49 L156.56,21.49 L156.64,21.50 L156.72,21.50 L156.80,21.50 L156.88,21.50 L156.96,21.50 L157.04,21.51 L157.12,21.51 L157.20,21.51 L157.28,21.51 L157.36,21.51 L157.44,21.52 L157.52,21.52 L157.60,21.52 L157.68,21.52 L157.76,21.53 L157.84,21.53 L157.92,21.53 L158.00,21.53 L158.08,21.53 L158.16,21.54 L158.24,21.54 L158.32,21.54 L158.40,21.54 L158.48,21.55 L158.56,21.55 L158.64,21.55 L158.72,21.55 L158.80,21.56 L158.88,21.56 L158.96,21.56 L159.04,21.57 L159.12,21.57 L159.20,21.57 L159.28,21.57 L159.36,21.58 L159.44,21.58 L159.52,21.58 L159.60,21.59 L159.68,21.59 L159.76,21.59 L159.84,21.60 L159.92,21.60 L160.00,21.60 L160.08,21.61 L160.16,21.61 L160.24,21.61 L160.32,21.62 L160.40,21.62 L160.48,21.62 L160.56,21.63 L160.64,21.63 L160.72,21.64 L160.80,21.64 L160.88,21.64 L160.96,21.65 L161.04,21.65 L161.12,21.65 L161.20,21.66 L161.28,21.66 L161.36,21.67 L161.44,21.67 L161.52,21.68 L161.60,21.68 L161.68,21.68 L161.76,21.69 L161.84,21.69 L161.92,21.70 L162.00,21.70 L162.08,21.71 L162.16,21.71 L162.24,21.72 L162.32,21.72 L162.40,21.73 L162.48,21.73 L162.56,21.74 L162.64,21.74 L162.72,21.75 L162.80,21.75 L162.88,21.76 L162.96,21.76 L163.04,21.77 L163.12,21.77 L163.20,21.78 L163.28,21.78 L163.36,21.79 L163.44,21.80 L163.52,21.80 L163.60,21.81 L163.68,21.81 L163.76,21.82 L163.84,21.83 L163.92,21.83 L164.00,21.84 L164.08,21.84 L164.16,21.85 L164.24,21.86 L164.32,21.86 L164.40,21.87 L164.48,21.88 L164.56,21.88 L164.64,21.89 L164.72,21.90 L164.80,21.90 L164.88,21.91 L164.96,21.92 L165.04,21.93 L165.12,21.93 L165.20,21.94 L165.28,21.95 L165.36,21.95 L165.44,21.96 L165.52,21.97 L165.60,21.98 L165.68,21.99 L165.76,21.99 L165.84,22.00 L165.92,22.01 L166.00,22.02 L166.08,22.03 L166.16,22.03 L166.24,22.04 L166.32,22.05 L166.40,22.06 L166.48,22.07 L166.56,22.08 L166.64,22.09 L166.72,22.10 L166.80,22.10 L166.88,22.11 L166.96,22.12 L167.04,22.13 L167.12,22.14 L167.20,22.15 L167.28,22.16 L167.36,22.17 L167.44,22.18 L167.52,22.19 L167.60,22.20 L167.68,22.21 L167.76,22.22 L167.84,22.23 L167.92,22.24 L168.00,22.25 L168.08,22.26 L168.16,22.27 L168.24,22.29 L168.32,22.30 L168.40,22.31 L168.48,22.32 L168.56,22.33 L168.64,22.34 L168.72,22.35 L168.80,22.37 L168.88,22.38 L168.96,22.39 L169.04,22.40 L169.12,22.41 L169.20,22.43 L169.28,22.44 L169.36,22.45 L169.44,22.46 L169.52,22.48 L169.60,22.49 L169.68,22.50 L169.76,22.51 L169.84,22.53 L169.92,22.54 L170.00,22.55 L170.08,22.57 L170.16,22.58 L170.24,22.60 L170.32,22.61 L170.40,22.62 L170.48,22.64 L170.56,22.65 L170.64,22.67 L170.72,22.68 L170.80,22.70 L170.88,22.71 L170.96,22.73 L171.04,22.74 L171.12,22.76 L171.20,22.77 L171.28,22.79 L171.36,22.80 L171.44,22.82 L171.52,22.84 L171.60,22.85 L171.68,22.87 L171.76,22.88 L171.84,22.90 L171.92,22.92 L172.00,22.93 L172.08,22.95 L172.16,22.97 L172.24,22.99 L172.32,23.00 L172.40,23.02 L172.48,23.04 L172.56,23.06 L172.64,23.07 L172.72,23.09 L172.80,23.11 L172.88,23.13 L172.96,23.15 L173.04,23.17 L173.12,23.19 L173.20,23.21 L173.28,23.22 L173.36,23.24 L173.44,23.26 L173.52,23.28 L173.60,23.30 L173.68,23.32 L173.76,23.34 L173.84,23.36 L173.92,23.38 L174.00,23.41 L174.08,23.43 L174.16,23.45 L174.24,23.47 L174.32,23.49 L174.40,23.51 L174.48,23.53 L174.56,23.56 L174.64,23.58 L174.72,23.60 L174.80,23.62 L174.88,23.64 L174.96,23.67 L175.04,23.69 L175.12,23.71 L175.20,23.74 L175.28,23.76 L175.36,23.78 L175.44,23.81 L175.52,23.83 L175.60,23.86 L175.68,23.88 L175.76,23.91 L175.84,23.93 L175.92,23.96 L176.00,23.98 L176.08,24.01 L176.16,24.03 L176.24,24.06 L176.32,24.08 L176.40,24.11 L176.48,24.14 L176.56,24.16 L176.64,24.19 L176.72,24.22 L176.80,24.24 L176.88,24.27 L176.96,24.30 L177.04,24.32 L177.12,24.35 L177.20,24.38 L177.28,24.41 L177.36,24.44 L177.44,24.47 L177.52,24.49 L177.60,24.52 L177.68,24.55 L177.76,24.58 L177.84,24.61 L177.92,24.64 L178.00,24.67 L178.08,24.70 L178.16,24.73 L178.24,24.76 L178.32,24.79 L178.40,24.83 L178.48,24.86 L178.56,24.89 L178.64,24.92 L178.72,24.95 L178.80,24.98 L178.88,25.02 L178.96,25.05 L179.04,25.08 L179.12,25.12 L179.20,25.15 L179.28,25.18 L179.36,25.22 L179.44,25.25 L179.52,25.28 L179.60,25.32 L179.68,25.35 L179.76,25.39 L179.84,25.42 L179.92,25.46 L180.00,25.49"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#6A3D9A"
+       stroke-width="0.7"
+       stroke-linejoin="round"
+       id="path34" />
+    <text
+       x="141.84"
+       y="18.45"
+       text-anchor="start"
+       style="font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;font-size:2.47px;font-weight:normal;fill:#9A9A9A"
+       id="text34">Euler</text>
+    <text
+       x="156.80"
+       y="35.08"
+       text-anchor="end"
+       style="font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;font-size:2.47px;font-weight:normal;fill:#4D4D4D"
+       id="text35">1 step</text>
+    <text
+       x="171.20"
+       y="20.00"
+       text-anchor="end"
+       style="font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;font-size:2.47px;font-weight:normal;fill:#6A3D9A"
+       id="text36">2 substeps</text>
+  </g>
+  <g
+     inkscape:groupmode="layer"
+     inkscape:label="07 measured rotation"
+     id="L_07_measured_rotation">
+    <path
+       d="M141.44,5.50 L162.08,5.50"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.9"
+       stroke-linejoin="round"
+       id="path36"
+       style="stroke-width:0.7;stroke-dasharray:none" />
+    <path
+       d="M141.44,4.50 L141.44,6.50"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.35"
+       stroke-linejoin="round"
+       id="path37" />
+    <path
+       d="M162.08,4.50 L162.08,6.50"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.35"
+       stroke-linejoin="round"
+       id="path38" />
+    <path
+       d="M152.48,4.00 L152.48,7.00"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.6"
+       stroke-linejoin="round"
+       id="path39" />
+    <text
+       x="139.94"
+       y="6.40"
+       text-anchor="end"
+       style="font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;font-size:2.47px;font-weight:normal;fill:#2B2B2B"
+       id="text39">core</text>
+    <path
+       d="M139.20,10.50 L172.96,10.50"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.9"
+       stroke-linejoin="round"
+       id="path40"
+       style="stroke-width:0.7;stroke-dasharray:none" />
+    <path
+       d="M139.20,9.50 L139.20,11.50"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.35"
+       stroke-linejoin="round"
+       id="path41" />
+    <path
+       d="M172.96,9.50 L172.96,11.50"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.35"
+       stroke-linejoin="round"
+       id="path42" />
+    <path
+       d="M157.92,9.00 L157.92,12.00"
+       fill="none"
+       fill-opacity="1.0"
+       stroke="#2B2B2B"
+       stroke-width="0.6"
+       stroke-linejoin="round"
+       id="path43" />
+    <text
+       x="137.70"
+       y="11.40"
+       text-anchor="end"
+       style="font-family:'Latin Modern Sans', Arial, Helvetica, sans-serif;font-size:2.47px;font-weight:normal;fill:#2B2B2B"
+       id="text43">centre line</text>
+  </g>
+  <metadata
+     id="metadata43">
+    <c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo4NDQxMmIwNC0xZTIzLTRkZTItYmQ1Yy1iZGQ3ZTI4MDFiZjYAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaGRXWWhpyDCIewRinRSMF5QAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDphMGI1NzIwMy00Y2RhLTRiYzQtOTQ4Ni1jMzc0OTQ4MDZlOGNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo6yGfUewMU0zB9fEH6ARrQAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgguAJ0x+u+8xmwmQqDOGJEJc4k6nnjdm6/2axn+2nAzBKkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaOKsSY13ST9Z860a0JJm2ZgAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYINFgmBClZSOXgijdhhu1nqTJXrXEEdD7g8vhGGQxZvXJZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GXoLZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjg0NDEyYjA0LTFlMjMtNGRlMi1iZDVjLWJkZDdlMjgwMWJmNi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjc4YWFlOTFlLTdlYjEtNDE0OS04YjMwLWM5NzljNDU2NGFkZXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCC4AnTH677zGbCZCoM4YkQlziTqeeN2br/ZrGf7acDMEqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggOBh1NYLFVyGLfEe3Shj+Mva0lLDNd0Q59PmjjORK9xOiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggK2SDuQnR7CNlx1ur3eQK5Du9RAWnDECodgoPrq4h7m10Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQI+snmwkRaGAgZkrzv+arYrSifpF3ghFnXj/RTEag4EY8jjfUv/3b7OPhtpqXwvRdbIPYHtSsfB/CW+rXvWsZ+g=</c2pa:manifest>
+  </metadata>
+</svg>
