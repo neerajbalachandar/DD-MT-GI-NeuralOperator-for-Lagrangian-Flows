@@ -1,0 +1,48 @@
+\begin{table}[pos=t]
+\centering
+\caption{Teacher-forced relative $L^2$ errors per case (mean over the evaluated frames); group means in italics; \textit{worst}: maximum over the cases of the group (test groups). Configurations as in Table~\ref{tab:split}.}
+\label{tab:tf_all}
+\small
+\begin{tabular}{lcccccccc}
+\toprule
+ & & & & \multicolumn{2}{c}{Grid} & \multicolumn{3}{c}{Particles}\\
+\cmidrule(lr){5-6}\cmidrule(lr){7-9}
+Configuration & $d/R_0$ & $\Gamma_2/\Gamma_1$ & $N$ & $\mathcal{E}(\mathbf{u})$ & $\mathcal{E}(\boldsymbol{\omega})$ & $\mathcal{E}(\mathbf{u})$ & $\mathcal{E}(\nabla\mathbf{u})$ & $\mathcal{E}(\mathbf{s})$\\
+\midrule
+\multicolumn{9}{l}{Training}\\
+pair & 0.75 & 0.5 & 1440 & 0.0462 & 0.058 & 0.0232 & 0.0418 & 0.0674\\
+pair & 1 & 0.75 & 1440 & 0.0436 & 0.045 & 0.0198 & 0.0307 & 0.0483\\
+pair & 2 & 1 & 1440 & 0.0512 & 0.053 & 0.0231 & 0.0264 & 0.0637\\
+pair & 0.75 & 0.75 & 2880 & 0.0442 & 0.038 & 0.0239 & 0.0403 & 0.0536\\
+pair & 1 & 0.5 & 2880 & 0.0473 & 0.064 & 0.0212 & 0.0322 & 0.0720\\
+pair & 1 & 1 & 2880 & 0.0441 & 0.046 & 0.0202 & 0.0280 & 0.0458\\
+pair & 1.25 & 0.75 & 2880 & 0.0457 & 0.047 & 0.0198 & 0.0294 & 0.0584\\
+isolated ring, $\Gamma = 20$ & -- & -- & 2880 & 0.0401 & 0.098 & 0.0313 & 0.0302 & 0.0723\\
+\multicolumn{4}{l}{\textit{mean}} & \textit{0.0453} & \textit{0.056} & \textit{0.0228} & \textit{0.0324} & \textit{0.0602}\\
+\midrule
+\multicolumn{9}{l}{Validation}\\
+pair & 0.75 & 0.75 & 1440 & 0.0443 & 0.039 & 0.0239 & 0.0409 & 0.0518\\
+pair & 2 & 0.5 & 1440 & 0.0936 & 0.070 & 0.0315 & 0.0301 & 0.0732\\
+pair & 0.75 & 1 & 2880 & 0.0488 & 0.063 & 0.0262 & 0.0404 & 0.0457\\
+pair & 0.75 & 1 & 5760 & 0.0479 & 0.17 & 0.0266 & 0.0403 & 0.0470\\
+\multicolumn{4}{l}{\textit{mean}} & \textit{0.0586} & \textit{0.086} & \textit{0.0270} & \textit{0.0379} & \textit{0.0545}\\
+\midrule
+\multicolumn{9}{l}{Test in regime}\\
+pair & 1.5 & 1 & 1440 & 0.0503 & 0.050 & 0.0253 & 0.0273 & 0.0717\\
+pair & 1.25 & 1 & 2880 & 0.0452 & 0.034 & 0.0215 & 0.0247 & 0.0463\\
+\multicolumn{4}{l}{\textit{mean}} & \textit{0.0477} & \textit{0.042} & \textit{0.0234} & \textit{0.0260} & \textit{0.0590}\\
+\multicolumn{4}{l}{\textit{worst}} & \textit{0.0503} & \textit{0.050} & \textit{0.0253} & \textit{0.0273} & \textit{0.0717}\\
+\midrule
+\multicolumn{9}{l}{Test out of regime}\\
+pair & 2.5 & 0.25 & 2880 & 0.108 & 0.20 & 0.0503 & 0.0537 & 0.0760\\
+ring, $R = 1.5R_0$, $\Gamma = 20$ & -- & -- & 5140 & 0.274 & 0.63 & 0.270 & 0.525 & 0.359\\
+ring, mode-3 perturbation & -- & -- & 2880 & 0.112 & 0.11 & 0.0942 & 0.0672 & 0.430\\
+\multicolumn{4}{l}{\textit{mean}} & \textit{0.164} & \textit{0.32} & \textit{0.138} & \textit{0.215} & \textit{0.288}\\
+\multicolumn{4}{l}{\textit{worst}} & \textit{0.274} & \textit{0.63} & \textit{0.270} & \textit{0.525} & \textit{0.430}\\
+\midrule
+\multicolumn{9}{l}{Finer grid}\\
+pair & 1 & 1 & 2880 & 0.0448 & 0.029 & 0.0207 & 0.0289 & 0.0511\\
+\multicolumn{4}{l}{\textit{mean}} & \textit{0.0448} & \textit{0.029} & \textit{0.0207} & \textit{0.0289} & \textit{0.0511}\\
+\bottomrule
+\end{tabular}
+\end{table}

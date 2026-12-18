@@ -155,15 +155,40 @@ def _single_task_lines(ev_dir):
     return L
 
 
+def _targets_summary(T):
+    """targets.json summary recomputed from its per-case rows without the excluded cases (common.EXCLUDED, O2);
+    with nothing excluded it equals the stored summary (checked)."""
+    import common as C
+    if not C.EXCLUDED or "cases" not in T:
+        return T["summary"]
+    cs = [c for c in T["cases"] if c["id"] not in C.EXCLUDED]
+    gv = [(c["id"], c["grid_vorticity_rel_l2_max"]) for c in cs]
+    v = np.array([x for _, x in gv])
+    out = dict(T["summary"])
+    out.update({"grid_vorticity_rel_l2": {"min": float(v.min()), "median": float(np.median(v)), "max": float(v.max()),
+                                          "worst_case": gv[int(v.argmax())][0]},
+                "stop_grid_vorticity_over_1pct": [c["id"] for c in cs if c["grid_vorticity_rel_l2_max"] > 0.01]})
+    for g in (32, 64):
+        w = [c["stored_exact_grid_velocity_vs_flowvpm_rel_l2"] for c in cs if c["grid"] == g]
+        out[f"flowvpm_grid_velocity_rel_l2_{g}"] = {"min": float(min(w)), "median": float(np.median(w)),
+                                                   "max": float(max(w))}
+    j = np.array([f["particle_J_stored_rel_l2"] for c in cs for f in c["frames"].values()])
+    out["particle_J_rel_l2"] = {"min": float(j.min()), "median": float(np.median(j)), "max": float(j.max())}
+    out["saved_interval_tstar"] = {c["id"]: round(c["saved_interval_tstar"], 4) for c in cs}
+    return out
+
+
 def analysis_lines(adir, wall_times=None, histories=None):
+    import common as C
     A = adir
     L = ["", "## Analysis (revision items 1-8)", "",
          "Each line: value(s), then [script -> file].  Paper model: FT "
          "(.experiments/checkpoints/vortex_gino_finetune/best_model.pt).", ""]
     T = _load(A, "targets.json")
     if T:
-        s = T["summary"]
-        L += ["### Item 1: target integrity (frames 10, 90, 170 of every case)", ""]
+        s = _targets_summary(T)
+        L += ["### Item 1: target integrity (frames 10, 90, 170 of every case" +
+              (f"; {', '.join(C.EXCLUDED)} excluded)" if C.EXCLUDED else ")"), ""]
         g = s["grid_vorticity_rel_l2"]
         L.append(f"- stored grid vorticity (as generated, FLOWVPM probe particles) vs exact: min {100 * g['min']:.2f}%, "
                  f"median {100 * g['median']:.2f}%, max {100 * g['max']:.1f}% ({g.get('worst_case')}); above 1% on "
@@ -286,4 +311,183 @@ def analysis_lines(adir, wall_times=None, histories=None):
                      f"GPU not recorded) [{h}]")
     if wall_times and Path(wall_times).is_file():
         L.append(f"- per-run wall times with GPU: see 'Wall times' above [{wall_times}]")
+    return L
+
+
+# ------------------------------------------------------------------ numbers the text needs (figure-corrections brief)
+def text_lines(paper_dir, eval_all=None):
+    """'Numbers the text needs': one line per quantity quoted in the text, each with the file it is read from.
+
+    paper_dir is .experiments/paper_ft; everything is read from files there (and from figures/figure_numbers.json)."""
+    import common as C
+    P = Path(paper_dir)
+    E = Path(eval_all) if eval_all else P / "eval" / "all"
+    ld = lambda d: C.load_eval(d) if (Path(d) / "metrics.json").is_file() else None  # noqa: E731
+    rd = lambda p: json.loads(Path(p).read_text()) if Path(p).is_file() else None  # noqa: E731
+    ev, ex, s12 = ld(E), ld(P / "eval" / "exact_sub2"), ld(P / "eval" / "stages12")
+    FNp = P / "figures_v2" / "figure_numbers.json"        # replot round 2 (falls back to round 1)
+    if not FNp.is_file():
+        FNp = P / "figures" / "figure_numbers.json"
+    FN = rd(FNp) or {}
+    src = lambda p: f"[{p}]"  # noqa: E731
+    mj = lambda d: src(Path(d) / "metrics.json")  # noqa: E731
+    L = ["", "## Numbers the text needs (figure-corrections brief)", "",
+         "Relative L2 errors as fractions unless marked %. In regime = V1-V4, S1, S2; test in regime = S1, S2; "
+         "training = T1-T8. Paper model = FT (stage 3).", ""]
+    if ev is None:
+        return L + [f"- no evaluation in {E}"]
+    IN = [c for c in C.ABLATION_CASES if c in ev]
+    TEST = [c for c in ("S1", "S2") if c in ev]
+    TRAIN = [c for c in ev if not c.startswith("_") and C.group_of(c) == "train"]
+    tm = {c: C.tf_means(ev[c]) for c in ev if not c.startswith("_")}
+    mean = lambda ids, k: float(np.nanmean([tm[c][k] for c in ids]))  # noqa: E731
+
+    # --- accuracy
+    L += ["### Accuracy (teacher-forced)", ""]
+    L.append(f"- in-regime test (S1, S2) mean: E(u) {mean(TEST, 'u'):.3f}, E(omega) {mean(TEST, 'w'):.3f}; "
+             f"training (T1-T8, n={len(TRAIN)}) mean: E(u) {mean(TRAIN, 'u'):.3f}, E(omega) {mean(TRAIN, 'w'):.3f} {mj(E)}")
+    par = FN.get("fig_parity", {}).get("E")
+    for c in TEST:
+        L.append(f"- {c} particles (case mean over frames): E(u) {tm[c]['up']:.3f}, E(grad u) {tm[c]['Jp']:.3f}, "
+                 f"E(s) {tm[c]['rate']:.3f} {mj(E)}")
+    if par:
+        L.append(f"- S1+S2 particles pooled over all frames and particles (fig_parity): E(u) {par['u']:.3f}, "
+                 f"E(grad u) {par['J']:.3f}, E(s) {par['s']:.3f} -> the text's 0.024 / 0.026 / 0.061 are "
+                 f"{'confirmed' if (round(par['u'], 3), round(par['J'], 3), round(par['s'], 3)) == (0.024, 0.026, 0.061) else 'NOT confirmed'} "
+                 f"{src(FNp)}")
+    S = rd(P / "analysis" / "stretching_conditioning.json")
+    if S:
+        m = S["summary"]["teacher_forced_in_regime_mean"]
+        L.append(f"- E of the rate s computed from the predicted gradient (s = (Gamma . grad) u_pred), in-regime mean: "
+                 f"{m['E_rate_from_gradient']:.3f}; rate head: {m.get('E_rate_head', float('nan')):.3f} "
+                 f"{_src(P / 'analysis', 'stretching_conditioning.json')}")
+
+    # --- rollouts
+    Sm = {c: C.rollout_summary(ev[c]) for c in IN}
+    L += ["", "### Rollouts (in regime, V1-V4, S1, S2)", ""]
+    nt, nm = sum(Sm[c]["n_true"] for c in IN), sum(Sm[c]["n_matched"] for c in IN)
+    first = [abs(Sm[c]["matches"][0][2] - Sm[c]["matches"][0][1]) / Sm[c]["matches"][0][1]
+             for c in IN if Sm[c]["matches"] and Sm[c]["matches"][0][2] is not None]
+    L.append(f"- pass-throughs matched: {nm} of {nt}; first event time error mean {100 * np.mean(first):.1f}%, "
+             f"largest {100 * np.max(first):.1f}% {mj(E)}")
+
+    def core180(e, ids):
+        v = [float(C.arr(e[c]["rollout"]["core_ratio"])[180]) for c in ids
+             if c in e and len(C.arr(e[c]["rollout"]["core_ratio"])) > 180]
+        return float(np.median(v)) if v else float("nan")
+    allc = [c for c in ev if not c.startswith("_")]
+    L.append(f"- median VPT_0.1 {np.median([Sm[c]['vpt0.1'] for c in IN]):.1f}, median VPT_0.25 "
+             f"{np.median([Sm[c]['vpt0.25'] for c in IN]):.1f} (t*); median core thickness ratio at step 180 "
+             f"{core180(ev, IN):.2f}; diverged {sum(Sm[c]['diverged'] for c in IN)}/{len(IN)} in regime, "
+             f"{sum(ev[c]['rollout'].get('diverged_at_step') is not None for c in allc)}/{len(allc)} over all cases {mj(E)}")
+    if s12:
+        S12 = {c: C.rollout_summary(s12[c]) for c in IN if c in s12}
+        L.append(f"- stages 1-2 only (S2CK) vs paper model: median core ratio at step 180 {core180(s12, IN):.2f} vs "
+                 f"{core180(ev, IN):.2f}; median VPT_0.1 {np.median([S12[c]['vpt0.1'] for c in S12]):.1f} vs "
+                 f"{np.median([Sm[c]['vpt0.1'] for c in IN]):.1f} {mj(P / 'eval' / 'stages12')} {mj(E)}")
+
+    # --- resolution / transfer
+    L += ["", "### Resolution and transfer", ""]
+    if "V3" in tm and "V4" in tm:
+        L.append(f"- E(u): V3 {tm['V3']['u']:.3f}, V4 (N = 5760) {tm['V4']['u']:.3f} {mj(E)}")
+    sr = rd(P / "measurements" / "latents" / "superres.json")
+    if sr:
+        for k, lab in (("latent", "latent"), ("exact_field", "exact field")):
+            v = [r[k] for r in sr["rows"]]
+            L.append(f"- V3 vs V4 {lab} difference: median {100 * np.median(v):.2f}%, max {100 * np.max(v):.2f}% "
+                     f"{src(P / 'measurements' / 'latents' / 'superres.json')}")
+    if "T6" in tm and "G1" in tm:
+        L.append(f"- E(u): T6 on 32^3 {tm['T6']['u']:.3f}, G1 on 64^3 {tm['G1']['u']:.3f} {mj(E)}")
+    if "O4" in ev:
+        so = C.rollout_summary(ev["O4"])
+        tq = min(6.0, float(so["t"][-1]))      # the O4 trajectory ends at t* = 5.83: the 't* = 6' value is its end
+        line = f"- O4 e_ring at t* = {tq:.2f} (end of the O4 trajectory): MT-GINO {C.value_at(so['t'], so['e_ring'], tq):.3f}"
+        if ex and "O4" in ex:
+            se = C.rollout_summary(ex["O4"])
+            line += f", exact operator {C.value_at(se['t'], se['e_ring'], tq):.4f} {mj(P / 'eval' / 'exact_sub2')}"
+        L.append(line + f" {mj(E)}")
+    if "O1" in ev:
+        u = C.arr(ev["O1"]["teacher_forced"]["u_rel_l2"])
+        u = u[np.isfinite(u)]
+        L.append(f"- O1 E(u): first frame {u[0]:.3f}, last frame {u[-1]:.3f} {mj(E)}")
+    if "O3" in tm:
+        L.append(f"- O3 E(u) mean {tm['O3']['u']:.3f} {mj(E)}")
+
+    # --- windows
+    Wp = P / "measurements" / "windows.json"
+    W = rd(Wp)
+    if W:
+        L += ["", "### Error amplification (windows)", ""]
+        med = {op: float(np.nanmedian([w["e_ring"][-1] for w in W["windows"] if w["operator"] == op and C.keep_window(w)]))
+               for op in ("model", "exact")}
+        L.append(f"- median e_ring after {W['meta']['horizon']} intervals: MT-GINO {med['model']:.3f}, exact "
+                 f"{med['exact']:.4f} {src(Wp)}")
+        fit = FN.get("fig_windows", {}).get("fit")
+        if fit:
+            L.append(f"- fit e(n) = a (exp(lambda n) - 1) to the MT-GINO median over n = {fit['n_min']:g}-{fit['n_max']:g}: "
+                     f"lambda = {fit['lambda']:.4f} per interval, a = {fit['a']:.3f} {src(FNp)}")
+
+    # --- cost
+    Tp, Fp = P / "measurements" / "timing.json", P / "measurements" / "timing_fmm.json"
+    T, F = rd(Tp), rd(Fp)
+    if T:
+        L += ["", "### Cost (per saved frame: evolve + reconstruct on 64^3 unless stated)", ""]
+        fr = lambda s: {r["N"]: r["median_s"] for r in T["frame"] if r["series"] == s and r.get("median_s") is not None}  # noqa: E731
+        d, mf, mo = fr("direct"), fr("model_fixed_sigma"), fr("model_overlap_preserving")
+        xo = FN.get("fig_cost", {}).get("crossover_with_direct_N")
+        if xo:
+            L.append(f"- crossover with GPU direct summation: N = {xo['fixed_sigma']:.0f} (fixed sigma), "
+                     f"{xo['overlap_preserving']:.0f} (overlap-preserving) {src(FNp)}")
+        nmax = max(set(d) & set(mf))
+        L.append(f"- largest common N = {nmax}: MT-GINO {mf[nmax]:.2f} s (fixed sigma; overlap-preserving "
+                 f"{mo.get(nmax, float('nan')):.2f} s), direct {d[nmax]:.2f} s {src(Tp)}")
+        nmo = max(set(d) & set(mo))
+        if nmo != nmax:
+            L.append(f"- largest N with direct and overlap-preserving MT-GINO: N = {nmo}: MT-GINO {mo[nmo]:.2f} s, "
+                     f"direct {d[nmo]:.2f} s ({d[nmo] / mo[nmo]:.0f}x) {src(Tp)}")
+        fg = lambda s: {r["M"]: r["median_s"] for r in T["frame_grid"] if r["series"] == s}  # noqa: E731
+        gm, gd = fg("model"), fg("direct")
+        for M in (min(gm), max(gm)):
+            L.append(f"- fig_cost (b), M = {M} ({round(M ** (1 / 3))}^3), N = 5760: MT-GINO {gm[M]:.3f} s, direct "
+                     f"{gd[M]:.3f} s ({gd[M] / gm[M]:.1f}x) {src(Tp)}")
+        L.append(f"- GPU: {T['meta']['gpu']} {src(Tp)}")
+    if F:
+        ff = {r["N"]: r["median_s"] for r in F["frame"] if r["series"] == "fmm_fixed_sigma"}
+        L.append(f"- FMM (FLOWVPM, CPU) per frame at N = 2880: {ff.get(2880, float('nan')):.2f} s; CPU "
+                 f"{F['meta']['cpu']}, {F['meta']['threads']} threads {src(Fp)}")
+
+    # --- interpretation
+    A = P / "analysis"
+    LP = _load(A, "latent_probes.json")
+    if LP:
+        pr = LP["probe"]
+        L += ["", "### Interpretation (probe errors on S1, S2)", ""]
+        L.append(f"- u_far probe error after lifting {pr['0']['u_far']['test']:.3f}, in the latent field "
+                 f"{pr['out']['u_far']['test']:.3f}; u {pr['0']['u']['test']:.3f} -> {pr['out']['u']['test']:.3f} "
+                 f"{_src(A, 'latent_probes.json')}")
+        for k, lab in (("omega", "omega"), ("psi", "psi")):
+            v = [pr[l][k]["test"] for l in LP["layers"]]
+            L.append(f"- {lab} probe error range over lift, layers 1-4 and latent: {min(v):.3f}-{max(v):.3f} "
+                     f"{_src(A, 'latent_probes.json')}")
+    G = _load(A, "greens_function.json")
+    if G:
+        g = G["summary"]
+        L.append(f"- Green's function (median over r/sigma bins): skew defect {g['skew_defect_median']['all']:.3f} "
+                 f"(r < r_c {g['skew_defect_median']['rho<rc/sigma']:.3f}, r >= r_c {g['skew_defect_median']['rho>=rc/sigma']:.3f}); "
+                 f"transverse part {g['transverse_median']['all']:.3f} (r < r_c {g['transverse_median']['rho<rc/sigma']:.3f}, "
+                 f"r >= r_c {g['transverse_median']['rho>=rc/sigma']:.3f}); state variation {g['state_spread_median_over_rho']:.3f} "
+                 f"{_src(A, 'greens_function.json')}")
+    SP = _load(A, "spectral_response.json")
+    if SP:
+        s = SP["summary"]
+        for k in ("particles", "grid"):
+            if k in s:
+                L.append(f"- spectral slope ({k}): MT-GINO {s[k]['slope_model']:.3f}, exact {s[k]['slope_exact']:.3f} "
+                         f"{_src(A, 'spectral_response.json')}")
+    D = _load(A, "defects.json")
+    if D:
+        for k, v in D["summary"].items():
+            if isinstance(v, dict) and "median" in v:
+                L.append(f"- defect {k}: median {v['median']:.3f}, max {v['max']:.3f} ({v.get('argmax', '')}) "
+                         f"{_src(A, 'defects.json')}")
     return L

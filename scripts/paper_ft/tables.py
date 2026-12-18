@@ -67,8 +67,8 @@ TF_Q = ("u", "w", "up", "Jp", "rate")
 WORST_GROUPS = ("test_in", "test_oor")     # 'worst test case' rows: max over S1, S2 and over O1-O4 (min for VPT)
 
 
-def _table_head(caption, label, colspec, header_lines):
-    return [r"\begin{table}[pos=t]", r"\centering", rf"\caption{{{caption}}}", rf"\label{{{label}}}", r"\small",
+def _table_head(caption, label, colspec, header_lines, size=(r"\small",)):
+    return [r"\begin{table}[pos=t]", r"\centering", rf"\caption{{{caption}}}", rf"\label{{{label}}}", *size,
             rf"\begin{{tabular}}{{{colspec}}}", r"\toprule"] + header_lines + [r"\midrule"]
 
 
@@ -97,23 +97,23 @@ def tf_table(ev):
         cols.append(column([means[g][q] if c == "_mean" else worst[g][q] if c == "_worst" else vals[c][q]
                             for g, c in rows]))
     lines = _table_head(r"Teacher-forced relative $L^2$ errors per case (mean over the evaluated frames); group means "
-                        r"in italics; \textit{worst}: maximum over the cases of the group (test groups). Case labels as "
-                        r"in Table~\ref{tab:split}.", "tab:tf_all", "lccccc",
-                        [r" & \multicolumn{2}{c}{Grid} & \multicolumn{3}{c}{Particles}\\",
-                         r"\cmidrule(lr){2-3}\cmidrule(lr){4-6}",
-                         r"Case & $\mathcal{E}(\mathbf{u})$ & $\mathcal{E}(\boldsymbol{\omega})$ & $\mathcal{E}(\mathbf{u})$ & "
+                        r"in italics; \textit{worst}: maximum over the cases of the group (test groups). Configurations as "
+                        r"in Table~\ref{tab:split}.", "tab:tf_all", "lcccccccc",
+                        [r" & & & & \multicolumn{2}{c}{Grid} & \multicolumn{3}{c}{Particles}\\",
+                         r"\cmidrule(lr){5-6}\cmidrule(lr){7-9}",
+                         r"Configuration & $d/R_0$ & $\Gamma_2/\Gamma_1$ & $N$ & $\mathcal{E}(\mathbf{u})$ & $\mathcal{E}(\boldsymbol{\omega})$ & $\mathcal{E}(\mathbf{u})$ & "
                          r"$\mathcal{E}(\nabla\mathbf{u})$ & $\mathcal{E}(\mathbf{s})$\\"])
     i = 0
     for gi, (g, ids) in enumerate(groups):
         if gi:
             lines.append(r"\midrule")
-        lines.append(rf"\multicolumn{{6}}{{l}}{{{C.SPLIT_NAMES[g]}}}\\")
+        lines.append(rf"\multicolumn{{9}}{{l}}{{{C.SPLIT_NAMES[g]}}}\\")
         for c in ids + tail(g):
             cells = [col[i] for col in cols]
             if c in ("_mean", "_worst"):
-                lines.append(rf"\textit{{{c[1:]}}} & " + " & ".join(rf"\textit{{{x}}}" for x in cells) + r"\\")
+                lines.append(rf"\multicolumn{{4}}{{l}}{{\textit{{{c[1:]}}}}} & " + " & ".join(rf"\textit{{{x}}}" for x in cells) + r"\\")
             else:
-                lines.append(f"{c} & " + " & ".join(cells) + r"\\")
+                lines.append(" & ".join(C.config_cells(c)) + " & " + " & ".join(cells) + r"\\")
             i += 1
     lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
     return "\n".join(lines) + "\n", means
@@ -160,14 +160,16 @@ def rollout_table(ev, S):
         r"$|\Delta t_1|$: timing error of the first event ($t^*$); $\mathbf{I}$: centred-impulse drift at $t^*=10$; "
         r"div.: the rollout met a divergence criterion before that point; --: not applicable. Group means in italics "
         r"(over the cases with a value); \textit{worst}: worst case of the group per column (largest error, smallest "
-        r"VPT; div. if any case of the group diverged by then).", "tab:rollout_all", "lccccccccc",
-        [r"Case & $D_{30}$ & $D_{90}$ & $D_{180}$ & $e_{\mathrm{ring}}(10)$ & VPT$_{0.1}$ & VPT$_{0.25}$ & pass & "
-         r"$|\Delta t_1|$ & $\mathbf{I}(10)$\\"])
+        r"VPT; div. if any case of the group diverged by then).", "tab:rollout_all", "lcccccccccccc",
+        [r"Configuration & $d/R_0$ & $\Gamma_2/\Gamma_1$ & $N$ & $D_{30}$ & $D_{90}$ & $D_{180}$ & $e_{\mathrm{ring}}(10)$ & VPT$_{0.1}$ & VPT$_{0.25}$ & pass & "
+         r"$|\Delta t_1|$ & $\mathbf{I}(10)$\\"],
+        # 13 columns with the configuration: footnotesize and narrower gaps to fit the 6.48 in text width
+        size=(r"\footnotesize", r"\setlength{\tabcolsep}{2.6pt}"))
     i = 0
     for gi, (g, ids) in enumerate(groups):
         if gi:
             lines.append(r"\midrule")
-        lines.append(rf"\multicolumn{{10}}{{l}}{{{C.SPLIT_NAMES[g]}}}\\")
+        lines.append(rf"\multicolumn{{13}}{{l}}{{{C.SPLIT_NAMES[g]}}}\\")
         for c in ids + tail(g):
             cell = {q: cols[q][i] for q in ROLL_Q}
             if c == "_worst":
@@ -175,7 +177,7 @@ def rollout_table(ev, S):
                     if any(ev[k]["rollout"].get("diverged_at_step") is not None
                            and st >= ev[k]["rollout"]["diverged_at_step"] for k in ids):
                         cell[q] = "div."
-                lines.append(r"\textit{worst} & " + " & ".join(rf"\textit{{{cell[q]}}}" for q in ROLL_Q[:6])
+                lines.append(r"\multicolumn{4}{l}{\textit{worst}} & " + " & ".join(rf"\textit{{{cell[q]}}}" for q in ROLL_Q[:6])
                              + " & & " + " & ".join(rf"\textit{{{cell[q]}}}" for q in ROLL_Q[6:]) + r"\\")
             elif c != "_mean":
                 s, v = V[c]
@@ -187,10 +189,10 @@ def rollout_table(ev, S):
                     if s[f"vpt{eps}_never"]:
                         cell[q] = r"$\geq$" + cell[q]
                 pas = f"{v['pass'][0]}/{v['pass'][1]}" if v["pass"] else "--"
-                lines.append(f"{c} & " + " & ".join(cell[q] for q in ROLL_Q[:6]) + f" & {pas} & "
+                lines.append(" & ".join(C.config_cells(c)) + " & " + " & ".join(cell[q] for q in ROLL_Q[:6]) + f" & {pas} & "
                              + " & ".join(cell[q] for q in ROLL_Q[6:]) + r"\\")
             else:
-                lines.append(r"\textit{mean} & " + " & ".join(rf"\textit{{{cell[q]}}}" for q in ROLL_Q[:6])
+                lines.append(r"\multicolumn{4}{l}{\textit{mean}} & " + " & ".join(rf"\textit{{{cell[q]}}}" for q in ROLL_Q[:6])
                              + " & & " + " & ".join(rf"\textit{{{cell[q]}}}" for q in ROLL_Q[6:]) + r"\\")
             i += 1
     lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
@@ -389,7 +391,7 @@ def numbers(ev, S, tf_means_by_group, args, full, rows_ev, exact_sub):
             L.append(f"- {name.lstrip('+ ')} (origin-based impulse; diverged {a['div']}/{a['n']}): VPT_0.1 {full['vpt']:.1f} -> {a['vpt']:.1f}; impulse drift at t*=10 "
                      f"{rng(full['impulse10'], 3)} -> {rng(a['impulse10'], 3)}; e_x(10) {full['e_x10']:.2f} -> {a['e_x10']:.2f}")
     if args.windows and Path(args.windows).is_file():
-        W = json.loads(Path(args.windows).read_text())["windows"]
+        W = [w for w in json.loads(Path(args.windows).read_text())["windows"] if C.keep_window(w)]
         for op in ("model", "exact"):
             ws = [w for w in W if w["operator"] == op]
             if ws:
@@ -575,6 +577,9 @@ def main():
         text += "\n".join(AN.analysis_lines(args.analysis, args.wall_times,
                                              {"stages 1-2 training (vortex_gino_full)": args.history_s12,
                                               "stage 3 training (FT, vortex_gino_finetune)": args.history})) + "\n"
+    if args.analysis:
+        import analysis_numbers as AN
+        text += "\n".join(AN.text_lines(Path(args.analysis).parent, args.eval_all)) + "\n"
     (out / "numbers.md").write_text(text)
     print(f"[tables] wrote {out}/tab_tf_all.tex, tab_rollout_all.tex, tab_ablation.tex, tab_defects.tex, numbers.md")
 

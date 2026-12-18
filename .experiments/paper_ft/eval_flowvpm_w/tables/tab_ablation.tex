@@ -1,0 +1,31 @@
+\begin{table}[pos=t]
+\centering
+\caption{Ablations and baselines, means over V1--V4, S1, S2. Operator block: teacher-forced errors. Dynamics block: divergences out of six, then means over the rollouts that did not diverge ($D_{90}$: set distance$/R_0$ after 90 intervals; $e_{\mathrm{ring}}(10)$; VPT$_{0.1}$, $\geq$ if a rollout never exceeds the threshold). Bold: best value per column among the rows trained with the same pipeline as \texttt{MT-GINO}. Inference-time variants use the \texttt{MT-GINO} operator unchanged (operator block --).}
+\label{tab:ablation}
+\small
+\begin{tabular}{lccccccc}
+\toprule
+ & \multicolumn{3}{c}{Operator (teacher-forced)} & \multicolumn{4}{c}{Dynamics (rollout)}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}
+Variant & $\mathcal{E}(\mathbf{u})$ & $\mathcal{E}(\boldsymbol{\omega})$ & $\mathcal{E}(\nabla\mathbf{u})$ & div. & $D_{90}$ & $e_{\mathrm{ring}}(10)$ & VPT$_{0.1}$\\
+\midrule
+\texttt{MT-GINO} & 0.0550 & \textbf{0.0688} & \textbf{0.0339} & 0/6 & 0.125 & 0.134 & 9.3\\
+\midrule
+Persistence & -- & -- & -- & -- & 4.05 & 3.97 & 0.29\\
+Exact operator, same integrator & 0 & 0 & 0 & 0/6 & 0.0219 & 0.00622 & $\geq$23\\
+No learned residual & -- & -- & -- & 0/6 & 0.118 & 0.139 & 8.4\\
+No relaxation & -- & -- & -- & 6/6 & div. & div. & div.\\
+1 RK4 substep & -- & -- & -- & 0/6 & \textbf{0.117} & 0.109 & \textbf{9.7}\\
+4 RK4 substeps & -- & -- & -- & 0/6 & 0.120 & 0.137 & 9.1\\
++ impulse projection & -- & -- & -- & 0/6 & 0.156 & 0.179 & 8.5\\
+\midrule
+Stage 1 only & 0.0603 & 0.0703 & 0.0488 & 0/6 & 0.159 & 0.0972 & 8.6\\
+Stages 1--2 only & 0.0535 & 0.0662 & 0.0351 & 0/6 & 0.140 & 0.112 & 10\\
+\midrule
+Retrained: no near-field kernel & 0.0757 & 0.144 & 0.126 & 0/6 & 0.228 & 0.242 & 7.0\\
+Retrained: mean-reduction encoder & 0.157 & 0.0836 & 0.0453 & 0/6 & 0.445 & 0.531 & 2.5\\
+Retrained: absolute frame (same latent grid) & 0.0971 & 0.0722 & 0.0365 & 0/6 & 0.121 & \textbf{0.104} & 8.3\\
+Retrained: $\widehat{\nabla\mathbf{u}}^{\top}\boldsymbol{\Gamma}$ stretching & \textbf{0.0542} & 0.0701 & 0.0359 & 3/6 & 0.232 & 0.217 & 7.5\\
+\bottomrule
+\end{tabular}
+\end{table}

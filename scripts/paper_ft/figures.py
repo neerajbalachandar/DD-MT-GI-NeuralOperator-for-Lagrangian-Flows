@@ -90,6 +90,13 @@ def tstar_of(ev, cid):
     return C.tstar(ev[cid]["rollout"]["time"])
 
 
+def case_title(cid, show_n=False):
+    """Physical parameters of a case for a panel title (no case IDs inside figures)."""
+    _, _, _, d, _, n, _, _ = C.BY_ID[cid]
+    t = rf"$d = {d:g}\,R_0$"
+    return t + (rf", $N = {n}$" if show_n else "")
+
+
 def ring_rel_z(ro, key):
     """(z_k - zbar_ref)/R0 with the true pair centroid zbar_ref."""
     zt = C.arr(ro["ring_z_true"])
@@ -130,10 +137,9 @@ def fig_fields(ev):
     pts = xn[np.abs(xn[:, 1]) < sig]
     fig = C.figure(C.FULL, 0.42)
     gs = fig.add_gridspec(2, 5, width_ratios=[1, 1, 0.05, 1, 0.05])
-    for i, (key, cmap, lab, elab) in enumerate((("u", "cividis", r"$|\mathbf{u}|\,R_0/\Gamma_1$",
-                                                  r"$|\hat{\mathbf{u}}-\mathbf{u}|\,R_0/\Gamma_1$"),
-                                                 ("w", "RdBu_r", r"$\omega_y\,R_0^2/\Gamma_1$",
-                                                  r"$|\hat\omega_y-\omega_y|\,R_0^2/\Gamma_1$"))):
+    # values scaled by Gamma_1/R_0 (u) and Gamma_1/R_0^2 (omega); the caption states it
+    for i, (key, cmap, lab, elab) in enumerate((("u", "cividis", r"$\|\mathbf{u}\|$", "error"),
+                                                 ("w", "RdBu_r", r"$\omega_y$", "error"))):
         ref, mod, err = R[key]
         scale = C.GAMMA1 / C.R0_NOMINAL ** (1 if key == "u" else 2)
         ref, mod, err = ref / scale, mod / scale, err / scale
@@ -296,9 +302,9 @@ def fig_rings(ev, ex):
     axs = fig.subplots(2, len(ids), sharex="col", sharey="row")
     ring_panels(fig, axs, ev, ex, ids, vis)
     for j, cid in enumerate(ids):
-        axs[0][j].set_title(cid, pad=8)
+        axs[0][j].set_title(case_title(cid, show_n=(cid == "V4")), pad=8)
         axs[1][j].set_xlabel(r"$t^*$")
-    axs[0][0].set_ylabel(r"$(z_k-\bar z_{\mathrm{ref}})/R_0$"); axs[1][0].set_ylabel(r"$R_k/R_0$")
+    axs[0][0].set_ylabel(r"$\Delta z_k/R_0$"); axs[1][0].set_ylabel(r"$R_k/R_0$")
     for i in range(2):
         for j in range(len(ids)):
             C.panel(axs[i][j], "abcdef"[i * len(ids) + j])
@@ -319,6 +325,7 @@ def fig_snapshots(ev):
     lab = d["labels"]
     ro = ev["S2"]["rollout"]
     D = C.arr(ro["set_distance_over_R"])
+    tt = C.tstar(ro["time"])                       # t* of every saved step (step x the case's interval)
     steps = [k for k in (0, 60, 120, 180) if k < len(d["x_true"])]
     cen = [d["x_true"][k].mean(0) for k in steps]
     half = [max(np.abs(d["x_true"][k] - c)[:, ax].max() for k, c in zip(steps, cen)) * 1.12 for ax in range(3)]
@@ -338,8 +345,10 @@ def fig_snapshots(ev):
                 ax.set_ylabel(r"$z/R_0$" if i == 0 else r"$y/R_0$")
             if i == 1:
                 ax.set_xlabel(r"$x/R_0$")
-        axs[0, j].set_title(f"step {k}, $D = {D[k]:.3f}$" if np.isfinite(D[k]) else f"step {k}, $D$ n/a",
-                            loc="right", fontsize=7)          # right-aligned: clear of the panel letter
+        tk = float(tt[k])
+        ttl = rf"$t^* = {tk:.1f}$" if k == 0 else (rf"$t^* = {tk:.1f}$, $D = {D[k]:.3f}$" if np.isfinite(D[k])
+                                                   else rf"$t^* = {tk:.1f}$, $D$ n/a")
+        axs[0, j].set_title(ttl.replace("= 0.0$", "= 0$"), loc="right", fontsize=7)   # right: clear of the letter
     for i in range(2):
         for j in range(len(steps)):
             C.panel(axs[i, j], "abcdefgh"[i * len(steps) + j])
@@ -365,20 +374,26 @@ def fig_error_growth(ev, ex):
         band(axs[0], te, stack(ex, ids, lambda ro: C.arr(ro["set_distance_over_R"])), C.EXACT_COLOR, ls="--")
         band(axs[1], te, stack(ex, ids, C.e_ring), C.EXACT_COLOR, ls="--")
         band(axs[2], te, stack(ex, ids, lambda ro: C.arr(ro["core_ratio"])), C.EXACT_COLOR, ls="--")
-    for eps, lab, va, dy in ((0.1, r"VPT$_{0.1}$", "top", -1), (0.25, r"VPT$_{0.25}$", "bottom", 1)):
+    for eps, lab, va in ((0.1, r"VPT$_{0.1}$", "top"), (0.25, r"VPT$_{0.25}$", "bottom")):
         axs[1].axhline(eps, color="k", ls=":", lw=C.LW_REF)
-        # early t*: the gap between the persistence curve (above) and the model curves (below)
-        axs[1].annotate(lab, (0.13, eps), xycoords=("axes fraction", "data"), xytext=(0, dy),
-                        textcoords="offset points", va=va, ha="left", fontsize=7)
+        # at the right end of the dotted line, in the margin outside the data
+        axs[1].annotate(lab, (1.0, eps), xycoords=("axes fraction", "data"), xytext=(2, 0),
+                        textcoords="offset points", va="center", ha="left", fontsize=7, annotation_clip=False)
     axs[2].axhline(1.0, color="k", lw=C.LW_REF)
-    for ax, lab, letter in zip(axs, (r"$D$", r"$e_{\mathrm{ring}}$", "core ratio"), "abc"):
-        ax.set_yscale("log"); C.log_decades(ax); ax.set_xlabel(r"$t^*$"); ax.set_ylabel(lab); C.panel(ax, letter)
+    for ax, lab, letter in zip(axs, (r"$D$", r"$e_{\mathrm{ring}}$", "core thickness ratio"), "abc"):
+        ax.set_yscale("log"); ax.set_xlabel(r"$t^*$"); ax.set_ylabel(lab); C.panel(ax, letter)
         ax.set_xlim(t[0], t[-1])
+    C.log_decades(axs[0]); C.log_decades(axs[1])
     axs[0].set_ylim(1e-3, None); axs[1].set_ylim(1e-4, None)
+    from matplotlib.ticker import FixedLocator, NullFormatter, NullLocator, ScalarFormatter
+    top = max(np.nanmax(l.get_ydata()) for l in axs[2].get_lines() if len(l.get_ydata()) > 2)
+    ticks = [v for v in (1, 2, 5, 10) if v <= max(2.0, top * 1.05)]
+    axs[2].yaxis.set_major_locator(FixedLocator(ticks)); axs[2].yaxis.set_minor_locator(NullLocator())
+    axs[2].yaxis.set_major_formatter(ScalarFormatter()); axs[2].yaxis.set_minor_formatter(NullFormatter())
     h = [Line2D([], [], color=C.MODEL_COLOR, label="MT-GINO"),
          Line2D([], [], color=C.EXACT_COLOR, ls="--", label="exact operator"),
          Line2D([], [], color=C.PERSIST_COLOR, ls=":", label="persistence"),
-         Patch(color=C.MODEL_COLOR, alpha=0.2, lw=0, label="min-max over the six in-regime cases")]
+         Patch(color=C.MODEL_COLOR, alpha=0.2, lw=0, label="range over cases")]
     top_legend(fig, h)
     C.save(fig, A.out, "fig_error_growth")
 
@@ -459,7 +474,7 @@ def fig_out_of_regime(ev):
 def fig_windows(windows):
     if not need(windows):
         return
-    W = json.loads(Path(windows).read_text())["windows"]
+    W = [w for w in json.loads(Path(windows).read_text())["windows"] if C.keep_window(w)]
     fig = C.figure(C.HALF, 0.75)
     ax = fig.subplots()
     out = {}
@@ -478,12 +493,13 @@ def fig_windows(windows):
             fit = C.fit_growth(n[1:], med[1:])
             out["fit"] = fit
             nn = np.linspace(1, n[-1], 200)
-            ax.plot(nn, fit["a"] * (np.exp(fit["lambda"] * nn) - 1), color="k", ls="--", lw=0.5)
+            ax.plot(nn, fit["a"] * (np.exp(fit["lambda"] * nn) - 1), color="k", ls=(0, (1, 1.5)), lw=0.8,
+                    zorder=5)                                    # dotted, on top of the median it follows
     ax.set_yscale("log"); C.log_decades(ax)
-    ax.set_xlabel("intervals after the start"); ax.set_ylabel(r"$e_{\mathrm{ring}}$")
+    ax.set_xlabel("intervals"); ax.set_ylabel(r"$e_{\mathrm{ring}}$")
     top_legend(fig, [Line2D([], [], color=C.MODEL_COLOR, label="MT-GINO"),
                      Line2D([], [], color=C.EXACT_COLOR, ls="--", label="exact operator"),
-                     Line2D([], [], color="k", ls="--", lw=0.5, label="fit")])
+                     Line2D([], [], color="k", ls=(0, (1, 1.5)), lw=0.8, label="fit")])
     NUMBERS["fig_windows"] = out
     C.save(fig, A.out, "fig_windows")
 
@@ -540,14 +556,16 @@ def fig_cost(timing):
             a.plot(*cur[name], color=col, ls=":", lw=C.LW_REF, marker=mk, ms=C.MS, mfc="white", mew=0.6)
     a.set_xscale("log"); a.set_yscale("log"); C.log_decades(a); C.log_decades(a, "x")
     a.axvspan(1000, 5760, color="#EEEEEE", lw=0, zorder=0)
-    a.text(np.sqrt(1440 * 5760), 0.97, "tested", transform=blended_transform_factory(a.transData, a.transAxes),
-           ha="center", va="top", fontsize=7, color="#6A6A6A")
+    a.text(5760 / 1.08, 0.97, "tested\nrange", transform=blended_transform_factory(a.transData, a.transAxes),
+           ha="right", va="top", fontsize=7, color="#6A6A6A", linespacing=1.0)
     cross = {}
     if "model_fixed_sigma" in cur and "direct" in cur:
         nx = _crossover(*cur["model_fixed_sigma"], *cur["direct"])      # first N where MT-GINO is faster
         cross["fixed_sigma"] = nx
-        if nx:
+        if nx:                                       # MT-GINO (fixed sigma) becomes faster than direct summation
             a.axvline(nx, color="k", ls=":", lw=C.LW_REF)
+            a.text(nx / 1.03, 0.2, "crossover", transform=blended_transform_factory(a.transData, a.transAxes),
+                   rotation=90, ha="right", va="bottom", fontsize=7, color="#6A6A6A")   # free band between curves
     if "model_overlap_preserving" in cur and "direct" in cur:
         cross["overlap_preserving"] = _crossover(*cur["model_overlap_preserving"], *cur["direct"])
     if "direct" in cur:
@@ -558,7 +576,7 @@ def fig_cost(timing):
         slope_triangle(a, Nm[-3], ym[-3] * 0.3, 1)
     a.set_xlim(1000, None)
     ng = T["meta"]["frame"]["frame_grid"]
-    a.set_xlabel("particles $N$"); a.set_ylabel(rf"time per saved interval [s], field on ${ng}^3$")
+    a.set_xlabel("particles $N$"); a.set_ylabel("time per frame (s)")
     for src, name, col, ls, mk in ((T, "model", C.MODEL_COLOR, "-", "o"), (T, "direct", C.EXACT_COLOR, "--", "s"),
                                    (F, "fmm", C.REF_COLOR, "-", "^")):
         if not src:
@@ -567,13 +585,13 @@ def fig_cost(timing):
         if r:
             b.plot([x["M"] for x in r], [x["median_s"] for x in r], color=col, ls=ls, marker=mk, ms=C.MS)
     b.set_xscale("log"); b.set_yscale("log"); C.log_decades(b); C.log_decades(b, "x")
-    b.set_xlabel("grid nodes $M$"); b.set_ylabel(r"time per saved interval [s], $N=5760$")
+    b.set_xlabel("grid nodes $M$"); b.set_ylabel("time per frame (s)")
     C.panel(a, "a"); C.panel(b, "b")
     h = [Line2D([], [], color=C.MODEL_COLOR, marker="o", ms=C.MS, label="MT-GINO (GPU)"),
          Line2D([], [], color=C.EXACT_COLOR, ls="--", marker="s", ms=C.MS, label="direct summation (GPU)"),
          Line2D([], [], color=C.REF_COLOR, marker="^", ms=C.MS, label="FMM, FLOWVPM (CPU)"),
          Line2D([], [], color="#6A6A6A", ls=":", lw=C.LW_REF, marker="o", mfc="white", ms=C.MS,
-                label=r"overlap-preserving $\sigma$")]
+                label="overlap-preserving refinement (open symbols)")]
     top_legend(fig, h)
     NUMBERS["fig_cost"] = {"crossover_with_direct_N": cross, "frame_grid": ng, "gpu": T["meta"]["gpu"],
                            "cpu": (F or {}).get("meta", {}).get("cpu"), "threads": (F or {}).get("meta", {}).get("threads"),
@@ -606,6 +624,65 @@ def fig_stage3(ev, s12, s12p):
     C.save(fig, A.out, "fig_stage3")
 
 
+# ======================================================================= Section 11
+def fig_interp(adir):
+    """Sec. 11, one figure from existing analysis outputs (no model run): (a) linear probes of the latent field
+    per Fourier layer (latent_probes.py), (b) learned single-particle radial kernel against exact
+    (greens_function.py), (c) learned near-field profile against exact (nearfield_profile.py)."""
+    adir = Path(adir) if adir else None
+    files = [adir / f for f in ("latent_probes.json", "greens_function.json", "nearfield_profile.json")] if adir else [None]
+    if not need(*files):
+        return
+    P, G, Nf = (json.loads(f.read_text()) for f in files)
+    fig = C.figure(C.FULL, 0.32)
+    a, b, c = fig.subplots(1, 3)
+    # (a) probes
+    layers = P["layers"]
+    xs = np.arange(len(layers))
+    style = {"omega": ("#D55E00", "-", "o", r"$\boldsymbol{\omega}$"), "u": (C.MODEL_COLOR, "-", "o", r"$\mathbf{u}$"),
+             "u_far": ("#56B4E9", "--", "s", r"$\mathbf{u}_{\mathrm{far}}$"), "psi": ("#009E73", "-", "^", r"$\boldsymbol{\psi}$")}
+    hs = []
+    for tn in P["targets"]:
+        col, ls, mk, lab = style[tn]
+        hs.append(a.plot(xs, [P["probe"][ln][tn]["test"] for ln in layers], color=col, ls=ls, marker=mk, ms=C.MS,
+                         mfc="white" if tn == "u_far" else col, mew=0.7, label=lab)[0])
+    a.set_xticks(xs)
+    a.set_xticklabels(["lift" if l == "0" else ("latent" if l == "out" else l) for l in layers])
+    a.set_ylim(0, 1); a.set_xlim(-0.3, len(layers) - 0.7)
+    a.set_xlabel("Fourier layer"); a.set_ylabel("probe error")
+    # (b) Green's function: radial kernel -a.r_hat, median and 10-90 % band, against exact
+    bins = G["bins"]
+    rho = np.array([q["rho"] for q in bins])
+    med = np.array([-q["a_dot_rhat"][0] for q in bins])
+    lo = np.array([-q["a_dot_rhat"][2] for q in bins]); hi = np.array([-q["a_dot_rhat"][1] for q in bins])
+    ex = np.array([-q["exact_q_r"] for q in bins])
+    floor = 1e-2 * ex.min()                                       # band below the floor = sign changes
+    b.fill_between(rho, np.clip(lo, floor, None), np.clip(hi, floor, None), color=C.MODEL_COLOR, alpha=0.2, lw=0)
+    b.plot(rho, np.where(med > 0, med, np.nan), color=C.MODEL_COLOR, lw=C.LW_DATA)
+    b.plot(rho, ex, color=C.REF_COLOR, lw=C.LW_REF)
+    b.set_xscale("log"); b.set_yscale("log"); C.log_decades(b); C.log_decades(b, "x")
+    b.set_ylim(floor, 3 * ex.max()); b.set_xlim(rho[0], rho[-1])
+    b.set_xlabel(r"$r/\sigma$"); b.set_ylabel("radial kernel")
+    # (c) near-field profile on [0, 4]
+    cv = Nf["curve"]
+    r = np.asarray(cv["rho"])
+    c.plot(r, cv["a_star"], color=C.REF_COLOR, lw=C.LW_REF)
+    c.plot(r, cv["mix"], color=C.MODEL_COLOR, lw=C.LW_DATA)
+    c.axhline(0, color="#BBBBBB", lw=0.4, zorder=0)
+    c.set_xlim(0, 4); c.set_xlabel(r"$r/\sigma$"); c.set_ylabel("near-field profile")
+    rc = float(Nf["rc_over_sigma"])
+    for ax in (b, c):
+        ax.axvline(rc, color="k", ls=":", lw=C.LW_REF)
+    b.annotate("cutoff", (rc, 1.0), xycoords=("data", "axes fraction"), xytext=(2, -2), textcoords="offset points",
+               ha="left", va="top", fontsize=7, color="#6A6A6A")
+    for ax, letter in zip((a, b, c), "abc"):
+        C.panel(ax, letter)
+    top_legend(fig, hs + [Line2D([], [], color=C.MODEL_COLOR, lw=C.LW_DATA, label="MT-GINO"),
+                          Line2D([], [], color=C.REF_COLOR, lw=C.LW_REF, label="exact")])
+    NUMBERS["fig_interp"] = {"sources": [str(f) for f in files], "rc_over_sigma": rc}
+    C.save(fig, A.out, "fig_interp")
+
+
 # ======================================================================= Appendices
 def figA_training(h12, h3):
     if not need(h12):
@@ -628,7 +705,7 @@ def figA_training(h12, h3):
     # training: sqrt of the loss as optimised (relative squared errors; dynamics: mean over the H-interval
     # rollout window); validation: relative L2 error (operator terms on the validation frames, dynamics over one
     # saved interval).
-    a.set_ylabel(r"operator error, relative $L^2$"); b.set_ylabel(r"dynamics error, relative $L^2$")
+    a.set_ylabel("operator error"); b.set_ylabel("dynamics error")
     for ax, letter in zip((a, b), "ab"):
         ax.set_yscale("log"); C.log_decades(ax); ax.set_xlabel("epoch"); C.panel(ax, letter)
         ax.set_xlim(0.5, ep[-1] + 0.5)
@@ -638,11 +715,21 @@ def figA_training(h12, h3):
         for x0, x1, k in ((0.5, op_epochs + 0.5, 1), (op_epochs + 0.5, n12 + 0.5, 2), (n12 + 0.5, ep[-1] + 0.5, 3)):
             if x1 > x0:
                 ax.text(0.5 * (x0 + x1), 1.0, f"stage {k}", transform=tr, ha="center", va="bottom", fontsize=7)
+    # colours (training / validation): one shared legend above the figure; line styles: one legend per panel,
+    # above that panel's stage labels
     top_legend(fig, [Line2D([], [], color="#9A9A9A", lw=C.LW_REF, label="training"),
-                     Line2D([], [], color=C.MODEL_COLOR, label="validation"),
-                     Line2D([], [], color="k", ls="-", label=r"grid $\mathbf{u}$ / $\mathbf{x}$"),
-                     Line2D([], [], color="k", ls="--", label=r"particle $\mathbf{u}$ / $\boldsymbol{\Gamma}$"),
-                     Line2D([], [], color="k", ls=":", label=r"rate $\mathbf{s}$")])
+                     Line2D([], [], color=C.MODEL_COLOR, label="validation")])
+    for ax, items in ((a, (("-", r"grid $\mathbf{u}$"), ("--", r"particle $\mathbf{u}$"), (":", r"rate $\mathbf{s}$"))),
+                      (b, (("-", "positions"), ("--", "circulations")))):
+        ax.legend(handles=[Line2D([], [], color="k", ls=ls, lw=C.LW_DATA, label=lab) for ls, lab in items],
+                  loc="lower center", bbox_to_anchor=(0.5, 1.07), ncol=len(items), frameon=False,
+                  handlelength=2.2, columnspacing=1.0, borderaxespad=0)
+    from matplotlib.ticker import FixedLocator, FuncFormatter, NullFormatter, NullLocator
+    lo, hi = b.get_ylim()
+    tk = [v for v in (0.02, 0.05, 0.1, 0.2, 0.5, 1.0) if lo <= v <= hi]
+    if len(tk) >= 2:                                 # under two decades: plain ticks rather than one power of ten
+        b.yaxis.set_major_locator(FixedLocator(tk)); b.yaxis.set_minor_locator(NullLocator())
+        b.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}")); b.yaxis.set_minor_formatter(NullFormatter())
     NUMBERS["figA_training"] = {"stage1_epochs": op_epochs, "stage2_epochs": n12 - op_epochs, "stage3_epochs": len(H3),
                                 "stage3_hours": sum(r.get("time_s", 0) for r in H3) / 3600,
                                 "stages12_hours": sum(r.get("time_s", 0) for r in H) / 3600}
@@ -665,7 +752,7 @@ def figA_all_cases_rings(ev, ex):
             axs[0][j].set_title(cid, pad=7)
             axs[0][j].tick_params(labelbottom=False)
             axs[1][j].set_xlabel(r"$t^*$")
-        axs[0][0].set_ylabel(r"$(z_k-\bar z_{\mathrm{ref}})/R_0$"); axs[1][0].set_ylabel(r"$R_k/R_0$")
+        axs[0][0].set_ylabel(r"$\Delta z_k/R_0$"); axs[1][0].set_ylabel(r"$R_k/R_0$")
     top_legend(fig, [Line2D([], [], color=C.REF_COLOR, lw=C.LW_REF, label="reference"),
                      Line2D([], [], color=C.RING_COLORS[0], label="MT-GINO ring 1"),
                      Line2D([], [], color=C.RING_COLORS[1], label="MT-GINO ring 2")])
@@ -774,6 +861,8 @@ def main():
     ap.add_argument("--history-s3", default=None, help="history.json of the stage-3 (fine-tune) run")
     ap.add_argument("--checkpoint", default=None)
     ap.add_argument("--latents", default=None, help="export_latents.py output dir (fig_latent)")
+    ap.add_argument("--analysis", default=str(C.ROOT / ".experiments/paper_ft/analysis"),
+                    help="latent_probes.json, greens_function.json, nearfield_profile.json (fig_interp)")
     ap.add_argument("--data-root", default=str(C.ROOT / "processed_data/vortex_rings_v2"))
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--out", required=True)
@@ -791,7 +880,8 @@ def main():
             "figA_training": lambda: figA_training(A.history_s12, A.history_s3),
             "figA_all_cases_rings": lambda: figA_all_cases_rings(ev, ex),
             "figA_all_cases_errors": lambda: figA_all_cases_errors(ev, ex),
-            "fig_latent": lambda: fig_latent(A.latents)}
+            "fig_latent": lambda: fig_latent(A.latents),
+            "fig_interp": lambda: fig_interp(A.analysis)}
     numbers_path = Path(A.out) / "figure_numbers.json"
     if numbers_path.is_file():
         NUMBERS.update(json.loads(numbers_path.read_text()))

@@ -1,0 +1,676 @@
+{
+ "summary": {
+  "frames": [
+   10,
+   90,
+   170
+  ],
+  "grid_vorticity_rel_l2": {
+   "min": 0.005445634761807101,
+   "median": 0.015609622886741042,
+   "max": 0.19006647543435243,
+   "worst_case": "S1"
+  },
+  "stop_grid_vorticity_over_1pct": [
+   "T1",
+   "T2",
+   "T3",
+   "T5",
+   "T6",
+   "T7",
+   "T8",
+   "V1",
+   "V2",
+   "V3",
+   "S1",
+   "O4",
+   "G1"
+  ],
+  "flowvpm_grid_velocity_rel_l2_32": {
+   "min": 0.002868884475901723,
+   "median": 0.026652746833860874,
+   "max": 0.054011330008506775
+  },
+  "flowvpm_grid_velocity_rel_l2_64": {
+   "min": 0.22985270619392395,
+   "median": 0.22985270619392395,
+   "max": 0.22985270619392395
+  },
+  "particle_J_rel_l2": {
+   "min": 6.173562513639877e-06,
+   "median": 0.0010816468682777888,
+   "max": 0.004076751391571233
+  },
+  "saved_interval_tstar": {
+   "T1": 0.1295,
+   "T2": 0.1295,
+   "T3": 0.1295,
+   "T4": 0.1295,
+   "T5": 0.1295,
+   "T6": 0.1295,
+   "T7": 0.1295,
+   "T8": 0.0647,
+   "V1": 0.1295,
+   "V2": 0.1295,
+   "V3": 0.1295,
+   "V4": 0.1295,
+   "S1": 0.1295,
+   "S2": 0.1295,
+   "O1": 0.1295,
+   "O2": 0.1295,
+   "O3": 0.0971,
+   "O4": 0.0324,
+   "G1": 0.1295
+  }
+ },
+ "cases": [
+  {
+   "id": "T1",
+   "name": "leapfrog_N160_d0p750_g0p500",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.036927759647369385,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.009756779303611511,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 5.928132073823386e-08,
+     "particle_J_stored_rel_l2": 8.797974215298991e-05,
+     "particle_J_flowvpm_plus_self_rel_l2": 8.798016628358493e-05,
+     "particle_J_flowvpm_without_self_rel_l2": 0.17499162131321339
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.006092683288977024,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.351634961326994e-08,
+     "particle_J_stored_rel_l2": 0.0009963664210681624,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.000996365845816777,
+     "particle_J_flowvpm_without_self_rel_l2": 0.16221811493870286
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.014989158019873265,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.15835511358388e-08,
+     "particle_J_stored_rel_l2": 0.0031261987230862083,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.00312619731911975,
+     "particle_J_flowvpm_without_self_rel_l2": 0.14192264174457497
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.014989158019873265
+  },
+  {
+   "id": "T2",
+   "name": "leapfrog_N160_d1p000_g0p750",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.05291784554719925,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.026041629631114938,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.669140254446133e-08,
+     "particle_J_stored_rel_l2": 1.1873904004967297e-05,
+     "particle_J_flowvpm_plus_self_rel_l2": 1.1873670822149976e-05,
+     "particle_J_flowvpm_without_self_rel_l2": 0.17690746641205438
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.01435324581568216,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.269737688706748e-08,
+     "particle_J_stored_rel_l2": 0.0011615981755387999,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0011615992655223117,
+     "particle_J_flowvpm_without_self_rel_l2": 0.1686123943413639
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.011044918754321488,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.081543138744835e-08,
+     "particle_J_stored_rel_l2": 0.0016257710505351648,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0016257707225797347,
+     "particle_J_flowvpm_without_self_rel_l2": 0.14577719241319173
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.026041629631114938
+  },
+  {
+   "id": "T3",
+   "name": "leapfrog_N160_d2p000_g1p000",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.054011330008506775,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.015264114887271073,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.619946320423818e-08,
+     "particle_J_stored_rel_l2": 1.3382937683276904e-05,
+     "particle_J_flowvpm_plus_self_rel_l2": 1.3381999731905573e-05,
+     "particle_J_flowvpm_without_self_rel_l2": 0.17692508417662683
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.016214887058167243,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.009424260717455e-08,
+     "particle_J_stored_rel_l2": 0.0010842165157059556,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0010842156952527511,
+     "particle_J_flowvpm_without_self_rel_l2": 0.16215904579929033
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.010541737648677583,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.262693139503051e-08,
+     "particle_J_stored_rel_l2": 0.0013156101008671719,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0013156098104106903,
+     "particle_J_flowvpm_without_self_rel_l2": 0.09629666680605524
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.016214887058167243
+  },
+  {
+   "id": "T4",
+   "name": "leapfrog_N320_d0p750_g0p750",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.02576143853366375,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.0060039494409366585,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 5.7977261655232995e-08,
+     "particle_J_stored_rel_l2": 0.0005853907476339356,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0005853899241860573,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08880046594989878
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.005760414839410053,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.123393721718726e-08,
+     "particle_J_stored_rel_l2": 0.000961488764727037,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0009614891183557739,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08272137193756461
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.0053922793874210725,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 5.918543147628359e-08,
+     "particle_J_stored_rel_l2": 0.0013268600172889524,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0013268601331844695,
+     "particle_J_flowvpm_without_self_rel_l2": 0.0721280850653388
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.0060039494409366585
+  },
+  {
+   "id": "T5",
+   "name": "leapfrog_N320_d1p000_g0p500",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.017870739102363586,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.021262283228430934,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.178700631093615e-08,
+     "particle_J_stored_rel_l2": 9.128369012073339e-06,
+     "particle_J_flowvpm_plus_self_rel_l2": 9.12788392936037e-06,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08810207101874508
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.012788458694801972,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.055013316266274e-08,
+     "particle_J_stored_rel_l2": 0.001491218594211214,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0014912193163226458,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08397213937740568
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.0038341538894405393,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.709619674266015e-08,
+     "particle_J_stored_rel_l2": 0.0012839491280233141,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0012839493706411549,
+     "particle_J_flowvpm_without_self_rel_l2": 0.061331389205189796
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.021262283228430934
+  },
+  {
+   "id": "T6",
+   "name": "leapfrog_N320_d1p000_g1p000",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.025974838063120842,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.01025324167460262,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.398067059113768e-08,
+     "particle_J_stored_rel_l2": 7.986675227551322e-05,
+     "particle_J_flowvpm_plus_self_rel_l2": 7.98667205231494e-05,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08875334262307194
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.0033243600739128057,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.593997125228598e-08,
+     "particle_J_stored_rel_l2": 0.0016478636895754925,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0016478636323359213,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08206324023310857
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.0037394751535522685,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.484496220267016e-08,
+     "particle_J_stored_rel_l2": 0.0013558049567534952,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0013558052068245842,
+     "particle_J_flowvpm_without_self_rel_l2": 0.06478713769088186
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.01025324167460262
+  },
+  {
+   "id": "T7",
+   "name": "leapfrog_N320_d1p250_g0p750",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.02498769201338291,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.014428252712138016,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 5.893377788449887e-08,
+     "particle_J_stored_rel_l2": 1.8966407265056536e-05,
+     "particle_J_flowvpm_plus_self_rel_l2": 1.8966733480263273e-05,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08873588191041237
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.015609622886741042,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.35814247313262e-08,
+     "particle_J_stored_rel_l2": 0.0017455424012312024,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0017455420837070785,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08352686939860016
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.004151493962612156,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.552204619459101e-08,
+     "particle_J_stored_rel_l2": 0.0014399391929411202,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0014399392600570637,
+     "particle_J_flowvpm_without_self_rel_l2": 0.06331432213768604
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.015609622886741042
+  },
+  {
+   "id": "T8",
+   "name": "isolated_N320_g20p000_sigma0p080",
+   "grid": 32,
+   "dt_mean": 0.006474129003710384,
+   "saved_interval_tstar": 0.06474129003710384,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.027045531198382378,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.019081735809437086,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.807789096632103e-08,
+     "particle_J_stored_rel_l2": 6.173562513639877e-06,
+     "particle_J_flowvpm_plus_self_rel_l2": 6.1742824870078046e-06,
+     "particle_J_flowvpm_without_self_rel_l2": 0.07499608803858208
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.05274658010944642,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.478380542995678e-08,
+     "particle_J_stored_rel_l2": 0.0008976427378449585,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.00089764276473077,
+     "particle_J_flowvpm_without_self_rel_l2": 0.06400326930747399
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.013860109516737353,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 7.389572073149624e-08,
+     "particle_J_stored_rel_l2": 0.0021822403353247096,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.002182240226551503,
+     "particle_J_flowvpm_without_self_rel_l2": 0.022844777856152045
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.05274658010944642
+  },
+  {
+   "id": "V1",
+   "name": "leapfrog_N160_d0p750_g0p750",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.05181136727333069,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.011365816866755715,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 5.9081127882537255e-08,
+     "particle_J_stored_rel_l2": 1.015395971348743e-05,
+     "particle_J_flowvpm_plus_self_rel_l2": 1.0153727651806005e-05,
+     "particle_J_flowvpm_without_self_rel_l2": 0.17670561832974016
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.011090167708614615,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.303304234977261e-08,
+     "particle_J_stored_rel_l2": 0.0013282491167505193,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0013282493076652577,
+     "particle_J_flowvpm_without_self_rel_l2": 0.16452393840616308
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.013370874954659873,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 5.8508682766587875e-08,
+     "particle_J_stored_rel_l2": 0.0018009455671914591,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0018009455057011836,
+     "particle_J_flowvpm_without_self_rel_l2": 0.14506808288869857
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.013370874954659873
+  },
+  {
+   "id": "V2",
+   "name": "leapfrog_N160_d2p000_g0p500",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.05085693299770355,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.08798560585802011,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.228269611676848e-08,
+     "particle_J_stored_rel_l2": 1.0374193890075259e-05,
+     "particle_J_flowvpm_plus_self_rel_l2": 1.037412699547449e-05,
+     "particle_J_flowvpm_without_self_rel_l2": 0.17731647565881906
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.022445297080273242,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.568514130970283e-08,
+     "particle_J_stored_rel_l2": 0.0023986850364783336,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.002398684408091088,
+     "particle_J_flowvpm_without_self_rel_l2": 0.16293733732890414
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.05046430722733399,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.083831939848036e-08,
+     "particle_J_stored_rel_l2": 0.0017448689821510247,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.001744868938562251,
+     "particle_J_flowvpm_without_self_rel_l2": 0.147102439489961
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.08798560585802011
+  },
+  {
+   "id": "V3",
+   "name": "leapfrog_N320_d0p750_g1p000",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.02625996246933937,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.012159147809111143,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.399359415985318e-08,
+     "particle_J_stored_rel_l2": 8.907532560470178e-06,
+     "particle_J_flowvpm_plus_self_rel_l2": 8.907447617773244e-06,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08908729091061957
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.17429246884140284,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 5.963565556429733e-08,
+     "particle_J_stored_rel_l2": 0.0012301946441917295,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0012301942875091298,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08101507850257049
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.007653577454024705,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.485674145038069e-08,
+     "particle_J_stored_rel_l2": 0.0010580201676871652,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0010580202927527333,
+     "particle_J_flowvpm_without_self_rel_l2": 0.06770541035916923
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.17429246884140284
+  },
+  {
+   "id": "V4",
+   "name": "leapfrog_N640_d0p750_g1p000",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.014364711940288544,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.004302848433399791,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.294967145613593e-08,
+     "particle_J_stored_rel_l2": 1.4656333042234786e-05,
+     "particle_J_flowvpm_plus_self_rel_l2": 1.4656523300091204e-05,
+     "particle_J_flowvpm_without_self_rel_l2": 0.044545519893219816
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.0017236485907446261,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.725911534533944e-08,
+     "particle_J_stored_rel_l2": 0.0006814615314605993,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0006814609223789977,
+     "particle_J_flowvpm_without_self_rel_l2": 0.04058390287354533
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.005445634761807101,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.405588942052137e-08,
+     "particle_J_stored_rel_l2": 0.001296328746204441,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0012963286226607992,
+     "particle_J_flowvpm_without_self_rel_l2": 0.03386623007455716
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.005445634761807101
+  },
+  {
+   "id": "S1",
+   "name": "leapfrog_N160_d1p500_g1p000",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.05211852863430977,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.19006647543435243,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 5.746011294413092e-08,
+     "particle_J_stored_rel_l2": 2.2368252882918334e-05,
+     "particle_J_flowvpm_plus_self_rel_l2": 2.2367935151865735e-05,
+     "particle_J_flowvpm_without_self_rel_l2": 0.17686800910286257
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.015364712553705273,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.759835016341692e-08,
+     "particle_J_stored_rel_l2": 0.002889228424108167,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0028892271819192716,
+     "particle_J_flowvpm_without_self_rel_l2": 0.15365664112782507
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.03476876515524273,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.260860991092616e-08,
+     "particle_J_stored_rel_l2": 0.004076751391571233,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.004076751850976953,
+     "particle_J_flowvpm_without_self_rel_l2": 0.12777784594473862
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.19006647543435243
+  },
+  {
+   "id": "S2",
+   "name": "leapfrog_N320_d1p250_g1p000",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.026173681020736694,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.007125254215343691,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.657764858984176e-08,
+     "particle_J_stored_rel_l2": 1.987101288888981e-05,
+     "particle_J_flowvpm_plus_self_rel_l2": 1.9871015083883954e-05,
+     "particle_J_flowvpm_without_self_rel_l2": 0.0886577123666012
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.005966062147444111,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.202874550059085e-08,
+     "particle_J_stored_rel_l2": 0.0009686829357607685,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0009686832015198463,
+     "particle_J_flowvpm_without_self_rel_l2": 0.07972201644436837
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.006733792834271498,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.406079191954415e-08,
+     "particle_J_stored_rel_l2": 0.0012566139161476497,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0012566140837584696,
+     "particle_J_flowvpm_without_self_rel_l2": 0.06596667282818014
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.007125254215343691
+  },
+  {
+   "id": "O1",
+   "name": "test_outside_regime__leapfrog_N320_d2p500_g0p250",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.015460834838449955,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.0016743826443924954,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.502735048893378e-08,
+     "particle_J_stored_rel_l2": 1.3840118480547079e-05,
+     "particle_J_flowvpm_plus_self_rel_l2": 1.383970550187781e-05,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08868804843513295
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.004153329768312343,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 7.111771231140781e-08,
+     "particle_J_stored_rel_l2": 0.0003051998937398508,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0003051992426916992,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08127915466666483
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.008626557213866803,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.272054808053567e-08,
+     "particle_J_stored_rel_l2": 0.0010816468682777888,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0010816475899372375,
+     "particle_J_flowvpm_without_self_rel_l2": 0.07320981356371592
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.008626557213866803
+  },
+  {
+   "id": "O2",
+   "name": "test_outside_regime__free_pair_N320_sep5p000_gm1p000",
+   "grid": 32,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.03003528155386448,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.007003570998906637,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.742018044248539e-08,
+     "particle_J_stored_rel_l2": 1.8462194212782545e-05,
+     "particle_J_flowvpm_plus_self_rel_l2": 1.8461934557224887e-05,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08859169329741304
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.004253517436392706,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.369826683909801e-08,
+     "particle_J_stored_rel_l2": 0.0006163251277107077,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0006163250924350001,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08042490800684289
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.0036042483663256335,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 5.877720941654966e-08,
+     "particle_J_stored_rel_l2": 0.0010334736236779266,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.001033473304511163,
+     "particle_J_flowvpm_without_self_rel_l2": 0.06910657559635745
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.007003570998906637
+  },
+  {
+   "id": "O3",
+   "name": "test_outside_regime__toroidal_R1p500_g20p000_dx0p500",
+   "grid": 32,
+   "dt_mean": 0.009711193505565593,
+   "saved_interval_tstar": 0.09711193505565593,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.002868884475901723,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.0019202613101617504,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 7.558794437479664e-08,
+     "particle_J_stored_rel_l2": 0.00032994702302144383,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0003299471138606657,
+     "particle_J_flowvpm_without_self_rel_l2": 0.05883830330471709
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.007017211628127253,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 7.098249429661625e-08,
+     "particle_J_stored_rel_l2": 0.0013858709942325413,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.001385870733621144,
+     "particle_J_flowvpm_without_self_rel_l2": 0.053219312920638875
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.004412524778839615,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 7.336478220763792e-08,
+     "particle_J_stored_rel_l2": 0.0017356259196161178,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0017356258033161592,
+     "particle_J_flowvpm_without_self_rel_l2": 0.050514563665306204
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.007017211628127253
+  },
+  {
+   "id": "O4",
+   "name": "test_temporal_sr__perturbed_N320_amp0p100_mode3",
+   "grid": 32,
+   "dt_mean": 0.003237064501855189,
+   "saved_interval_tstar": 0.032370645018551886,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.028311479836702347,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.009472905869330908,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 5.971482113817177e-08,
+     "particle_J_stored_rel_l2": 0.0009369212678134966,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0009369211711178732,
+     "particle_J_flowvpm_without_self_rel_l2": 0.04641766956074229
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.025254439776461864,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 5.845127181137512e-08,
+     "particle_J_stored_rel_l2": 0.0011255588026999302,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0011255588867626167,
+     "particle_J_flowvpm_without_self_rel_l2": 0.04446308320986539
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.05334687563302736,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 5.8901703047241385e-08,
+     "particle_J_stored_rel_l2": 0.0012089934775561177,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.001208993443063625,
+     "particle_J_flowvpm_without_self_rel_l2": 0.043214877225002064
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.05334687563302736
+  },
+  {
+   "id": "G1",
+   "name": "test_spatial_sr__leapfrog_spatial_N320_d1p000_g1p000",
+   "grid": 64,
+   "dt_mean": 0.012948258007420768,
+   "saved_interval_tstar": 0.12948258007420768,
+   "stored_exact_grid_velocity_vs_flowvpm_rel_l2": 0.22985270619392395,
+   "frames": {
+    "10": {
+     "grid_vorticity_rel_l2": 0.0442161121129532,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.27600915829254e-08,
+     "particle_J_stored_rel_l2": 3.472087110649709e-05,
+     "particle_J_flowvpm_plus_self_rel_l2": 3.4720990868098095e-05,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08879996923116258
+    },
+    "90": {
+     "grid_vorticity_rel_l2": 0.02580298630785652,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.249959041271305e-08,
+     "particle_J_stored_rel_l2": 0.0014142107556321597,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.0014142112885234253,
+     "particle_J_flowvpm_without_self_rel_l2": 0.08202490704158778
+    },
+    "170": {
+     "grid_vorticity_rel_l2": 0.03202832243469356,
+     "grid_velocity_stored_vs_recomputed_rel_l2": 6.061482371161964e-08,
+     "particle_J_stored_rel_l2": 0.0019111239697176684,
+     "particle_J_flowvpm_plus_self_rel_l2": 0.001911124248714203,
+     "particle_J_flowvpm_without_self_rel_l2": 0.06382073948276351
+    }
+   },
+   "grid_vorticity_rel_l2_max": 0.0442161121129532
+  }
+ ]
+}

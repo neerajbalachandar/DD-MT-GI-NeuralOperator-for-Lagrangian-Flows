@@ -8,6 +8,7 @@
 #   bash scripts/paper_ft/run_paper_ft.sh                        # 0.2: everything with FT (after M0 passed)
 #   STAGES="R4ft" bash scripts/paper_ft/run_paper_ft.sh          # only the stage-3 retrained ablations (long)
 #   STAGES="tables figures" bash scripts/paper_ft/run_paper_ft.sh
+#   STAGES="figures_v2 tables" bash scripts/paper_ft/run_paper_ft.sh  # replot round 2 (figures_v2/, O2 excluded)
 #
 # Stages: M0 R1 R2 R3 S3 R4ft R9 MEM R5 R6 R6fmm R7 tables figures   (R8, core rotation, is data-only: scripts/paper)
 #   R9 = single-task ablations (trains 3 models, long), MEM = fixed-box GPU memory test (item 8a)
@@ -187,7 +188,16 @@ if has figures; then      # before tables: figures.py writes figure_numbers.json
         --history-s12 "$S2_RUN/history.json" --history-s3 "$FT_RUN/history.json" \
         --checkpoint "$FT_CKPT" --data-root "$DATA_ROOT" --latents "$PAPER/measurements/latents" --out "$PAPER/figures"
 fi
+if has figures_v2; then  # replot round 2: one file per panel, legend strips, previews (PYVISTA_PATH for fig_particles)
+    echo "== figures_v2 (replot round 2)"
+    "$PYTHON" -W ignore scripts/paper_ft/figures_v2.py --eval "$EV/all" --exact "$EV/exact_sub2" \
+        --windows "$PAPER/measurements/windows.json" --timing "$PAPER/measurements/timing.json" \
+        --fmm "$PAPER/measurements/timing_fmm.json" --history-s12 "$S2_RUN/history.json" \
+        --history-s3 "$FT_RUN/history.json" --checkpoint "$FT_CKPT" --data-root "$DATA_ROOT" \
+        --analysis "$PAPER/analysis" --out "$PAPER/figures_v2"
+fi
 if has tables; then
+    FIGNUM="$PAPER/figures_v2/figure_numbers.json"; [[ -f "$FIGNUM" ]] || FIGNUM="$PAPER/figures/figure_numbers.json"
     echo "== tables (tab:tf_all, tab:rollout_all, tab:ablation) + numbers.md"
     rows=(--row "~No learned residual=$EV/no_residual" --row "~No relaxation=$EV/no_relaxation"
           --row "~1 RK4 substep=$EV/substeps1" --row "~4 RK4 substeps=$EV/substeps4"
@@ -205,7 +215,7 @@ if has tables; then
         --windows "$PAPER/measurements/windows.json" --timing "$PAPER/measurements/timing.json" \
         --fmm "$PAPER/measurements/timing_fmm.json" --superres "$PAPER/measurements/latents/superres.json" \
         --core-rotation "$PAPER/measurements/core_rotation.json" --analysis "$PAPER/analysis" \
-        --figure-numbers "$PAPER/figures/figure_numbers.json" --wall-times "$PAPER/wall_times.log" \
+        --figure-numbers "$FIGNUM" --wall-times "$PAPER/wall_times.log" \
         --model-choice "$MC" \
         --history "$FT_RUN/history.json" --history-s12 "$S2_RUN/history.json" --out "$PAPER/tables"
 fi

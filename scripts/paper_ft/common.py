@@ -74,6 +74,26 @@ SPLIT_NAMES = {"train": "Training", "val": "Validation", "test_in": "Test in reg
 # The six cases of the ablation means (validation + in-regime test).
 ABLATION_CASES = ("V1", "V2", "V3", "V4", "S1", "S2")
 
+# Replot round 2: the paper no longer shows the counter-rotating side-by-side pair (O2).  It is dropped from every
+# evaluation loaded here (tables, means, figures) and from the windowed rollouts.  PAPER_INCLUDE_O2=1 restores it.
+import os as _os0
+EXCLUDED = () if _os0.environ.get("PAPER_INCLUDE_O2") == "1" else ("O2",)
+
+# Configuration names and parameters as in Table 1 of the paper (tables without case IDs).
+CONFIG_NAME = {"T8": r"isolated ring, $\Gamma = 20$", "O3": r"ring, $R = 1.5R_0$, $\Gamma = 20$",
+               "O4": "ring, mode-3 perturbation"}
+
+
+def config_cells(cid):
+    """[configuration, d/R0, Gamma2/Gamma1, N] of a case for the tables (pairs: 'pair')."""
+    _, _, _, d, r, n, _, _ = BY_ID[cid]
+    name = CONFIG_NAME.get(cid, "pair")
+    return [name, "--" if d is None else f"{d:g}", "--" if (d is None or r is None) else f"{r:g}", f"{n}"]
+
+
+def keep_window(w):
+    return w.get("case_id") not in EXCLUDED
+
 
 def case_id(name: str) -> str | None:
     if name in NAME_TO_ID:
@@ -102,7 +122,7 @@ def load_eval(eval_dir) -> dict:
     out = {"_meta": d["meta"]}
     for c in d["cases"]:
         cid = case_id(c["case"])
-        if cid is not None:
+        if cid is not None and cid not in EXCLUDED:
             out[cid] = c
     return out
 
@@ -345,6 +365,8 @@ def save(fig, out_dir, name):
     """Vector PDF at the printed size (no tight bbox) + 200 dpi PNG for review."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    for ax in fig.axes:                       # no grid lines in any paper figure, whatever style is active
+        ax.grid(False)
     fig.savefig(out_dir / f"{name}.pdf")
     fig.savefig(out_dir / f"{name}.png", dpi=200)
     import matplotlib.pyplot as plt

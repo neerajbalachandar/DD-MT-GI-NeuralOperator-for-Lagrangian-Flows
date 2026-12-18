@@ -1,0 +1,88 @@
+{
+ "gpu": "NVIDIA RTX 2000 Ada Generation",
+ "gpu_total_GiB": 15.57550048828125,
+ "runs": [
+  {
+   "config": "comoving_24x24x28",
+   "overrides": [],
+   "horizon": 6,
+   "peak_allocated_GiB": 9.411449432373047,
+   "peak_reserved_GiB": 9.470703125,
+   "params_M": 19.462953,
+   "particles": 2880,
+   "status": "fits"
+  },
+  {
+   "config": "comoving_24x24x28",
+   "overrides": [],
+   "horizon": 10,
+   "peak_allocated_GiB": 9.411972045898438,
+   "peak_reserved_GiB": 9.470703125,
+   "params_M": 19.462953,
+   "particles": 2880,
+   "status": "fits"
+  },
+  {
+   "config": "fixed_24x24x70_modes_12x12x14",
+   "overrides": [
+    "model.frame=absolute",
+    "model.absolute_center=[0.0,0.0,5.5]",
+    "model.box_half_extent=[2.8,2.8,8.3]",
+    "model.latent_resolution=[24,24,70]"
+   ],
+   "horizon": 6,
+   "peak_allocated_GiB": 12.74580717086792,
+   "peak_reserved_GiB": 12.869140625,
+   "params_M": 19.462953,
+   "particles": 2880,
+   "status": "fits"
+  },
+  {
+   "config": "fixed_24x24x70_modes_12x12x14",
+   "overrides": [
+    "model.frame=absolute",
+    "model.absolute_center=[0.0,0.0,5.5]",
+    "model.box_half_extent=[2.8,2.8,8.3]",
+    "model.latent_resolution=[24,24,70]"
+   ],
+   "horizon": 10,
+   "peak_allocated_GiB": 12.74632978439331,
+   "peak_reserved_GiB": 12.869140625,
+   "params_M": 19.462953,
+   "particles": 2880,
+   "status": "fits"
+  },
+  {
+   "config": "fixed_24x24x70_modes_12x12x35",
+   "overrides": [
+    "model.frame=absolute",
+    "model.absolute_center=[0.0,0.0,5.5]",
+    "model.box_half_extent=[2.8,2.8,8.3]",
+    "model.latent_resolution=[24,24,70]",
+    "model.fno_modes=[12,12,35]"
+   ],
+   "horizon": 6,
+   "peak_allocated_GiB": 13.63405179977417,
+   "peak_reserved_GiB": 13.7109375,
+   "params_M": 48.364329,
+   "particles": 2880,
+   "status": "fits"
+  },
+  {
+   "config": "fixed_24x24x70_modes_12x12x35",
+   "overrides": [
+    "model.frame=absolute",
+    "model.absolute_center=[0.0,0.0,5.5]",
+    "model.box_half_extent=[2.8,2.8,8.3]",
+    "model.latent_resolution=[24,24,70]",
+    "model.fno_modes=[12,12,35]"
+   ],
+   "horizon": 10,
+   "peak_allocated_GiB": 13.63457441329956,
+   "peak_reserved_GiB": 13.7109375,
+   "params_M": 48.364329,
+   "particles": 2880,
+   "status": "fits"
+  }
+ ]
+}

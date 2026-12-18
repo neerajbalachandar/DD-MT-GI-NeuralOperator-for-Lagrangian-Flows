@@ -3,7 +3,6 @@
 #   .experiments/checkpoints/<run>/   trained models, configs, histories, train logs
 #   .experiments/paper/               evaluations, measurements, tables, figures, logs
 # ---------------------------------------------------------------------------
-.experiments/
 runs/
 
 # Data (FLOWVPM simulations and processed archives; regenerate with datagen_code/ and
