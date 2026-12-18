@@ -131,12 +131,13 @@ def rollout_values(ev, cid):
     ro = ev[cid]["rollout"]
     leap = cid in C.LEAPFROG
     return s, {"D30": _at_step(ro, "set_distance_over_R", 30), "D90": _at_step(ro, "set_distance_over_R", 90),
-               "D180": _at_step(ro, "set_distance_over_R", 180), "er10": s["e_ring10"], "vpt1": s["vpt0.1"],
+               "D120": _at_step(ro, "set_distance_over_R", 120), "er10": s["e_ring10"], "vpt1": s["vpt0.1"],
                "vpt25": s["vpt0.25"], "dt1": s["dt1"] if leap else float("nan"), "imp10": s["impulse10"],
                "pass": (s["n_matched"], s["n_true"]) if leap and s["n_true"] else None}
 
 
-ROLL_Q = ("D30", "D90", "D180", "er10", "vpt1", "vpt25", "dt1", "imp10")
+ROLL_Q = ("D30", "D90", "D120", "er10", "vpt1", "vpt25", "dt1", "imp10")
+VPT_Q = {"vpt1": "vpt0.1_never", "vpt25": "vpt0.25_never"}      # censored at the window end -> written with >=
 
 
 def rollout_table(ev, S):
@@ -149,19 +150,27 @@ def rollout_table(ev, S):
         v = [V[c][1][q] for c in ids if np.isfinite(V[c][1][q])]
         return float("nan") if not v else (min(v) if q in ("vpt1", "vpt25") else max(v))
     worst = {g: {q: worst_of(ids, q) for q in ROLL_Q} for g, ids in groups}
+    # VPT not reached within the window: counted at the window end; the group mean carries >= if any case is
+    # censored, the worst (smallest) value if that case is censored
+    ge_mean = {g: {q: any(V[c][0][k] for c in ids) for q, k in VPT_Q.items()} for g, ids in groups}
+    ge_worst = {g: {q: any(V[c][0][k] and V[c][1][q] == worst[g][q] for c in ids) for q, k in VPT_Q.items()}
+                for g, ids in groups}
     tail = lambda g: ["_mean", "_worst"] if g in WORST_GROUPS else ["_mean"]  # noqa: E731
     rows = [(g, c) for g, ids in groups for c in ids + tail(g)]
     cols = {q: column([means[g][q] if c == "_mean" else worst[g][q] if c == "_worst" else V[c][1][q]
                        for g, c in rows]) for q in ROLL_Q}
     lines = _table_head(
-        r"Rollout metrics per case (from $t=0$ to the end of the case). $D$: set distance$/R_0$ after 30, 90 and 180 "
+        r"Rollout metrics per case over the first 120 saved intervals ($t^*\le15.5$; the isolated ring, the ring with "
+        r"$R=1.5R_0$ and the perturbed ring are saved more often, so their 120 intervals end at $t^*=7.8$, 11.7 and "
+        r"3.9). $D$: set distance$/R_0$ after 30, 90 and 120 "
         r"saved intervals; $e_{\mathrm{ring}}$: ring-level error$/R_0$ at $t^*=10$; VPT$_\epsilon$: first $t^*$ with "
-        r"$e_{\mathrm{ring}}>\epsilon$ ($\geq$: never exceeded); pass: predicted/true pass-through events; "
+        r"$e_{\mathrm{ring}}>\epsilon$ ($\geq$: not exceeded within the window, counted at its end in the group "
+        r"means); pass: predicted/true pass-through events within the window; "
         r"$|\Delta t_1|$: timing error of the first event ($t^*$); $\mathbf{I}$: centred-impulse drift at $t^*=10$; "
         r"div.: the rollout met a divergence criterion before that point; --: not applicable. Group means in italics "
         r"(over the cases with a value); \textit{worst}: worst case of the group per column (largest error, smallest "
         r"VPT; div. if any case of the group diverged by then).", "tab:rollout_all", "lcccccccccccc",
-        [r"Configuration & $d/R_0$ & $\Gamma_2/\Gamma_1$ & $N$ & $D_{30}$ & $D_{90}$ & $D_{180}$ & $e_{\mathrm{ring}}(10)$ & VPT$_{0.1}$ & VPT$_{0.25}$ & pass & "
+        [r"Configuration & $d/R_0$ & $\Gamma_2/\Gamma_1$ & $N$ & $D_{30}$ & $D_{90}$ & $D_{120}$ & $e_{\mathrm{ring}}(10)$ & VPT$_{0.1}$ & VPT$_{0.25}$ & pass & "
          r"$|\Delta t_1|$ & $\mathbf{I}(10)$\\"],
         # 13 columns with the configuration: footnotesize and narrower gaps to fit the 6.48 in text width
         size=(r"\footnotesize", r"\setlength{\tabcolsep}{2.6pt}"))
@@ -172,8 +181,12 @@ def rollout_table(ev, S):
         lines.append(rf"\multicolumn{{13}}{{l}}{{{C.SPLIT_NAMES[g]}}}\\")
         for c in ids + tail(g):
             cell = {q: cols[q][i] for q in ROLL_Q}
+            if c in ("_mean", "_worst"):
+                for q in VPT_Q:
+                    if (ge_mean if c == "_mean" else ge_worst)[g][q] and cell[q] != "--":
+                        cell[q] = r"$\geq$" + cell[q]
             if c == "_worst":
-                for q, st in (("D30", 30), ("D90", 90), ("D180", 180)):
+                for q, st in (("D30", 30), ("D90", 90), ("D120", 120)):
                     if any(ev[k]["rollout"].get("diverged_at_step") is not None
                            and st >= ev[k]["rollout"]["diverged_at_step"] for k in ids):
                         cell[q] = "div."
@@ -182,7 +195,7 @@ def rollout_table(ev, S):
             elif c != "_mean":
                 s, v = V[c]
                 dstep = ro_div = ev[c]["rollout"].get("diverged_at_step")
-                for q, st in (("D30", 30), ("D90", 90), ("D180", 180)):
+                for q, st in (("D30", 30), ("D90", 90), ("D120", 120)):
                     if ro_div is not None and st >= ro_div:
                         cell[q] = "div."
                 for eps, q in ((0.1, "vpt1"), (0.25, "vpt25")):
@@ -200,7 +213,7 @@ def rollout_table(ev, S):
 
 
 def ablation_stats(ev, ids=C.ABLATION_CASES):
-    """Means over V1-V4, S1, S2 (rollout means over the non-diverged rollouts)."""
+    """Means over V1-V4, S1, S2 (rollout means over the non-diverged rollouts; VPT censored at the window end)."""
     present = [c for c in ids if c in ev]
     if not present:
         return None
@@ -234,7 +247,8 @@ def ablation_table(ev_all, exact, rows, seeds):
     pers = {"n": len(S), "div": 0, "u": float("nan"), "w": float("nan"), "Jp": float("nan"),
             "D90": float(np.nanmean([_at_step(ev_all[c]["rollout"], "persistence_set_distance_over_R", 90) for c in S])),
             "er10": float(np.nanmean([s["e_ring_persist10"] for s in S.values()])),
-            "vpt": float(np.mean([s["vpt0.1_persist"] for s in S.values()])), "vpt_ge": False}
+            "vpt": float(np.mean([s["vpt0.1_persist"] for s in S.values()])),
+            "vpt_ge": any(s["vpt0.1_persist_never"] for s in S.values())}
     R.append(("Persistence", pers, False, "pers"))
     R.append(("Exact operator, same integrator", ablation_stats(exact) if exact else None, False, "exact"))
     for name, ev, grp in rows:
@@ -261,6 +275,8 @@ def ablation_table(ev_all, exact, rows, seeds):
             continue
         vals = [r[1][q] for _, r in plain]
         txt = column(vals)
+        if q == "vpt":                      # t* with one decimal (a censored 15.5 must not print as 16)
+            txt = ["--" if v is None or not np.isfinite(v) else f"{v:.1f}" for v in vals]
         operator_q = q in ("u", "w", "Jp")
         grp = [(i, r[1][q]) for (i, r) in plain
                if r[2] and np.isfinite(r[1][q]) and not (operator_q and r[3] == "infer")
@@ -283,9 +299,11 @@ def ablation_table(ev_all, exact, rows, seeds):
                 t = rf"\textbf{{{t}}}"
             cells[i][q] = t
     lines = _table_head(
-        r"Ablations and baselines, means over V1--V4, S1, S2. Operator block: teacher-forced errors. Dynamics block: "
+        r"Ablations and baselines, means over the four validation pairs and the two in-regime test pairs. Operator "
+        r"block: teacher-forced errors. Dynamics block (rollouts over the first 120 saved intervals, $t^*\le15.5$): "
         r"divergences out of six, then means over the rollouts that did not diverge ($D_{90}$: set distance$/R_0$ "
-        r"after 90 intervals; $e_{\mathrm{ring}}(10)$; VPT$_{0.1}$, $\geq$ if a rollout never exceeds the threshold). "
+        r"after 90 intervals; $e_{\mathrm{ring}}(10)$; VPT$_{0.1}$, counted as 15.5 and marked $\geq$ if a rollout "
+        r"does not exceed the threshold within the window). "
         r"Bold: best value per column among the rows trained with the same pipeline as \texttt{MT-GINO}. Inference-time "
         r"variants use the \texttt{MT-GINO} operator unchanged (operator block --). The grid-only operator (stages 1--2 "
         r"with the particle and dynamics losses off) has no particle outputs or dynamics (its grid columns only); the "
@@ -305,8 +323,9 @@ def ablation_table(ev_all, exact, rows, seeds):
             def ms(k):
                 v = np.array([x[k] for x in st], dtype=float)
                 return f"{sig(np.nanmean(v))} $\\pm$ {sig(np.nanstd(v), 1)}"
+            ge = r"$\geq$" if any(x.get("vpt_ge") for x in st) else ""
             lines.append(f"{name} & {ms('u')} & {ms('w')} & {ms('Jp')} & {sum(x['div'] for x in st)}/"
-                         f"{sum(x['n'] for x in st)} & {ms('D90')} & {ms('er10')} & {ms('vpt')}" + r"\\")
+                         f"{sum(x['n'] for x in st)} & {ms('D90')} & {ms('er10')} & {ge}{ms('vpt')}" + r"\\")
         elif a is None:
             lines.append(f"{name} & " + " & ".join(["[X]"] * 7) + r"\\")
         else:

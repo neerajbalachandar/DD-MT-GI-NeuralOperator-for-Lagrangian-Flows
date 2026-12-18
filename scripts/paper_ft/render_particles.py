@@ -64,9 +64,12 @@ def main():
     hvec = np.cross([0.0, 0.0, 1.0], view); hvec /= np.linalg.norm(hvec)
     vvec = np.cross(view, hvec)
     ext_h = ext_v = 0.0
-    for key in ("x_ref", "x_model"):
-        for k in range(K):
-            r = d[key][k] - cen[k]
+    # camera extent: from the frames given for framing (frame_*; round 3 keeps the round-2 zoom), else the shown ones
+    fkeys = ("frame_x_ref", "frame_x_model") if "frame_x_ref" in d.files else ("x_ref", "x_model")
+    fcen = d["frame_centroid"] if "frame_centroid" in d.files else cen
+    for key in fkeys:
+        for k in range(len(fcen)):
+            r = d[key][k] - fcen[k]
             r = r[np.isfinite(r).all(1)]
             ext_h = max(ext_h, np.abs(r @ hvec).max()); ext_v = max(ext_v, np.abs(r @ vvec).max())
     pad = 0.3 * sigma + 0.06

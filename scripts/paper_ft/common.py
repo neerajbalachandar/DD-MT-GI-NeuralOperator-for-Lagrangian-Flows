@@ -116,13 +116,47 @@ def case_title(cid: str) -> str:
 
 
 # ------------------------------------------------------------------ io
-def load_eval(eval_dir) -> dict:
-    """{case ID: case result} from <eval_dir>/metrics.json (plus '_meta')."""
+# Replot round 3: the paper reports rollouts over the first 120 saved intervals (t* <= 15.5 for the pairs).  Every
+# rollout read through load_eval is cut there (nothing re-run); PAPER_ROLLOUT_STEPS=all restores the full rollouts.
+_rs = _os0.environ.get("PAPER_ROLLOUT_STEPS", "120")
+ROLLOUT_STEPS = None if _rs in ("", "all", "0") else int(_rs)
+
+
+def truncate_rollout(ro, n):
+    """The rollout record cut after saved interval n (per-step lists, field samples, divergence)."""
+    steps = ro["steps"]
+    L = len(steps)
+    m = sum(1 for s in steps if s <= n)
+    if m == L:
+        return ro
+    out = dict(ro)
+    for k, v in ro.items():
+        if isinstance(v, list) and len(v) == L:
+            out[k] = v[:m]
+    fs = ro.get("field_steps")
+    if fs:
+        idx = [i for i, s in enumerate(fs) if s <= n]
+        for k in ("field_steps", "field_u_rel_l2", "field_w_rel_l2"):
+            if k in ro and len(ro[k]) == len(fs):
+                out[k] = [ro[k][i] for i in idx]
+    if ro.get("diverged_at_step") is not None and ro["diverged_at_step"] > n:
+        out["diverged_at_step"], out["diverged_reason"] = None, None
+    out["steps_completed"] = min(int(ro.get("steps_completed", n)), n)
+    out["horizon_steps"] = n
+    return out
+
+
+def load_eval(eval_dir, horizon="default") -> dict:
+    """{case ID: case result} from <eval_dir>/metrics.json (plus '_meta'); rollouts cut at ROLLOUT_STEPS
+    (horizon=None: the full saved rollouts)."""
+    n = ROLLOUT_STEPS if horizon == "default" else horizon
     d = json.loads((Path(eval_dir) / "metrics.json").read_text())
-    out = {"_meta": d["meta"]}
+    out = {"_meta": dict(d["meta"], rollout_horizon_steps=n)}
     for c in d["cases"]:
         cid = case_id(c["case"])
         if cid is not None and cid not in EXCLUDED:
+            if n is not None and isinstance(c.get("rollout"), dict) and "steps" in c["rollout"]:
+                c = dict(c, rollout=truncate_rollout(c["rollout"], n))
             out[cid] = c
     return out
 

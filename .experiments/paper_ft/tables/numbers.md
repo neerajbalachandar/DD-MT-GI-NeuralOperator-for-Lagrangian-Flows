@@ -15,16 +15,16 @@ Source evaluation: `.experiments/paper_ft/eval/all` (checkpoint `/hpc/home/neera
 
 ## E39 Results (rollouts; validation + in-regime test = V1-V4, S1, S2)
 
-- e_x at t*=5: 0.08--0.14; at the end: 0.45--0.66; persistence at the end: 6.08--10.53
-- e_ring at t*=10: 0.019--0.255; VPT_0.1: 4.7--15.8; VPT_0.25: 9.2--22.2
-- sum|Gamma| drift at t*=10: 0.017--0.044; at the end: 0.016--0.213
+- e_x at t*=5: 0.08--0.14; at the end: 0.14--0.39; persistence at the end: 4.20--7.05
+- e_ring at t*=10: 0.019--0.255; VPT_0.1: 4.7--15.5; VPT_0.25: 9.2--15.5
+- sum|Gamma| drift at t*=10: 0.017--0.044; at the end: 0.008--0.090
 - impulse drift at t*=10 (centred): 0.014--0.057; origin-based: 0.014--0.057; truth changes by 0.0001--0.0005
-- pass-through events predicted: 19 of 20; first event relative time error mean 2.3%, max 6.5%
+- pass-through events predicted: 14 of 14; first event relative time error mean 2.3%, max 6.5%
 - diverged: 0/6
 
 ## E42 Super-resolution
 
-- V3 vs V4 predicted ring states: max |dz| 0.006 R0 and max |dR| 0.001 R0 up to t*=10; over the whole rollout 0.049 / 0.052 R0
+- V3 vs V4 predicted ring states: max |dz| 0.006 R0 and max |dR| 0.001 R0 up to t*=10; over the whole rollout 0.019 / 0.011 R0
 - V3 vs V4 relative difference, exact_field: median 0.65%, max 2.00%
 - V3 vs V4 relative difference, decoded_field: median 0.81%, max 2.27%
 - V3 vs V4 relative difference, latent: median 0.26%, max 0.60%
@@ -33,10 +33,10 @@ Source evaluation: `.experiments/paper_ft/eval/all` (checkpoint `/hpc/home/neera
 
 ## E44a Error amplification
 
-- exact operator, 2 RK4 substeps: e_x at the end 0.079--0.090 (mean 0.084); e_ring(10) 0.004--0.009; max e_ring over the trajectory 0.057
-- exact operator, 4 RK4 substeps: e_x at the end 0.085--0.191 (mean 0.125); e_ring(10) 0.006--0.013; max e_ring over the trajectory 0.185
-- exact operator, 8 RK4 substeps: e_x at the end 0.087--0.194 (mean 0.125); e_ring(10) 0.006--0.013; max e_ring over the trajectory 0.188
-- ~+ impulse projection (origin-based impulse; diverged 0/6): VPT_0.1 9.3 -> 8.5; impulse drift at t*=10 0.014--0.057 -> 0.000--0.000; e_x(10) 0.18 -> 0.22
+- exact operator, 2 RK4 substeps: e_x at the end 0.054--0.093 (mean 0.080); e_ring(10) 0.004--0.009; max e_ring over the trajectory 0.022
+- exact operator, 4 RK4 substeps: e_x at the end 0.054--0.112 (mean 0.089); e_ring(10) 0.006--0.013; max e_ring over the trajectory 0.061
+- exact operator, 8 RK4 substeps: e_x at the end 0.056--0.114 (mean 0.091); e_ring(10) 0.006--0.013; max e_ring over the trajectory 0.062
+- ~+ impulse projection (origin-based impulse; diverged 0/6): VPT_0.1 9.2 -> 8.5; impulse drift at t*=10 0.014--0.057 -> 0.000--0.000; e_x(10) 0.18 -> 0.22
 - windows (model, n=120): median e_x after 60 intervals 0.118, median e_ring 0.063
 - windows (exact, n=120): median e_x after 60 intervals 0.054, median e_ring 0.003
 
@@ -140,7 +140,7 @@ Same code, settings and GPU for all four evaluations (scripts/paper_ft/run_paper
 - fig_windows: fit e(n) = a (exp(lambda n) - 1) to the MT-GINO median e_ring: lambda = 0.0043 per saved interval (a = 0.209), fit range n = 1-60 (60 points), rms log10 residual 0.006
 - fig_cost: crossover with direct summation at N = {'fixed_sigma': 1833.9364549289908, 'overlap_preserving': 1913.3643639768488}; GPU NVIDIA GeForce RTX 5070 Ti; CPU AMD Ryzen 9 9900X 12-Core Processor, 24 threads; frame = {'dt': 0.012948257848620415, 'model_substeps': 2, 'direct_solver_steps': 4, 'direct_evaluations_per_frame': 17, 'frame_grid': 64}
 - fig_rings: exact operator max deviation from the reference 0.079 R0 -> shown
-- fig_fields: {"case": "S2", "frame": 82, "tstar": 10.617571566085067, "true_passthroughs_tstar": [5.378618663826844, 15.933763545242696], "z1_minus_z2_over_R0": 1.2439573091227036, "plane": {"y": 0.0, "points_z_x": [300, 415], "half_extent_x_R0": 1.8, "half_extent_z_R0": 1.3, "centre": "particle centroid (x, z)"}, "omega_range_Gamma1_over_R0sq": 21.116939544677734, "streamline_seeds": 62, "plane_points": [300, 415]}
+- fig_fields: {"case": "S2", "frame": 82, "tstar": 10.617571566085067, "true_passthroughs_tstar": [5.378618663826844, 15.933763545242696], "z1_minus_z2_over_R0": 1.2439573091227036, "plane": {"y": 0.0, "points_z_x": [300, 415], "half_extent_x_R0": 1.8, "half_extent_z_R0": 1.3, "centre": "particle centroid (x, z)"}, "omega_range_Gamma1_over_R0sq": 21.116886138916016, "streamline_seeds": 62, "plane_points": [300, 415]}
 - fig_parity: {"cases": ["S1", "S2"], "E": {"u": 0.023833943530917168, "J": 0.02583560347557068, "s": 0.06067050248384476}}
 - fig_out_of_regime: {"in_regime_mean_E_u": 0.054993054551775}
 - figA_training: {"stage1_epochs": 30, "stage2_epochs": 50, "stage3_epochs": 14, "stage3_hours": 2.6167166993353104, "stages12_hours": 1.5602067637443542}
@@ -231,7 +231,7 @@ Each line: value(s), then [script -> file].  Paper model: FT (.experiments/check
 
 ### Item 3: single-task ablations (means over V1-V4, S1, S2; teacher-forced and rollout as tab:ablation)
 
-- FT (MT-GINO): E(u) grid 0.0550, E(omega) grid 0.0714, E(grad u) particles 0.0339; div 0/6; D90 0.125; e_ring(10) 0.134; VPT0.1 9.3 [scripts/evaluate_vortex.py -> .experiments/paper_ft/eval/all/metrics.json]
+- FT (MT-GINO): E(u) grid 0.0550, E(omega) grid 0.0714, E(grad u) particles 0.0339; div 0/6; D90 0.125; e_ring(10) 0.134; VPT0.1 9.2 [scripts/evaluate_vortex.py -> .experiments/paper_ft/eval/all/metrics.json]
 - S2CK (stages 1-2): E(u) grid 0.0535, E(omega) grid 0.0744, E(grad u) particles 0.0351; div 0/6; D90 0.140; e_ring(10) 0.112; VPT0.1 10.4 [scripts/evaluate_vortex.py -> .experiments/paper_ft/eval/stages12/metrics.json]
 - grid-only (stages 1-2): E(u) grid 0.0432, E(omega) grid 0.0452 (no particle outputs, no dynamics) [scripts/evaluate_vortex.py -> .experiments/paper_ft/eval/retrain_grid_only/metrics.json]
 - particle-only (stages 1-3): E(grad u) particles 0.0269; div 0/6; D90 0.160; e_ring(10) 0.145; VPT0.1 9.6 (grid head untrained) [scripts/evaluate_vortex.py -> .experiments/paper_ft/eval/retrain_particle_only_ft/metrics.json]
@@ -377,11 +377,16 @@ Relative L2 errors as fractions unless marked %. In regime = V1-V4, S1, S2; test
 - S1+S2 particles pooled over all frames and particles (fig_parity): E(u) 0.024, E(grad u) 0.026, E(s) 0.061 -> the text's 0.024 / 0.026 / 0.061 are confirmed [.experiments/paper_ft/figures_v2/figure_numbers.json]
 - E of the rate s computed from the predicted gradient (s = (Gamma . grad) u_pred), in-regime mean: 0.242; rate head: 0.056 [scripts/paper_ft/stretching_conditioning.py -> .experiments/paper_ft/analysis/stretching_conditioning.json]
 
-### Rollouts (in regime, V1-V4, S1, S2)
+### Rollouts (in regime, V1-V4, S1, S2; cut at the paper's window)
 
-- pass-throughs matched: 19 of 20; first event time error mean 2.3%, largest 6.5% [.experiments/paper_ft/eval/all/metrics.json]
-- median VPT_0.1 9.2, median VPT_0.25 12.1 (t*); median core thickness ratio at step 180 6.45; diverged 0/6 in regime, 0/18 over all cases [.experiments/paper_ft/eval/all/metrics.json]
-- stages 1-2 only (S2CK) vs paper model: median core ratio at step 180 14.21 vs 6.45; median VPT_0.1 9.8 vs 9.2 [.experiments/paper_ft/eval/stages12/metrics.json] [.experiments/paper_ft/eval/all/metrics.json]
+- pass-throughs matched: 14 of 14; first event time error mean 2.3%, largest 6.5% [.experiments/paper_ft/eval/all/metrics.json]
+- window: first 120 saved intervals (t* <= 15.5 for these cases); median VPT_0.1 9.2 (1/6 not reached within the window, counted at 15.5), median VPT_0.25 12.1 (2/6 not reached) [.experiments/paper_ft/eval/all/metrics.json]
+- per case VPT_0.1 / VPT_0.25: 9.9 / 11.7, 4.7 / 9.2, 9.1 / 12.1, 9.2 / 12.1, 6.7 / >=15.5, >=15.5 / >=15.5 (V1-V4, S1, S2)
+- in-regime means: D_90 0.125, D_120 0.165; median core thickness ratio at interval 120 2.92 [.experiments/paper_ft/eval/all/metrics.json]
+- diverged within the window: 0/6 in regime, 0/18 over all cases [.experiments/paper_ft/eval/all/metrics.json]
+- stages 1-2 only (S2CK) vs paper model: median core ratio at interval 120 3.81 vs 2.92; median VPT_0.1 9.8 vs 9.2 [.experiments/paper_ft/eval/stages12/metrics.json] [.experiments/paper_ft/eval/all/metrics.json]
+- fig_particles, t* = 11.7 (interval 90): predicted lower ring (ring 2) is one closed ring (1 connected piece(s) at link length 0.118 R0, largest azimuthal gap 4 deg); its core thickness ratio pred/true 1.17 (reference ring 1 piece(s)) [.experiments/paper_ft/figures_v2/figure_numbers.json]
+- fig_rollout_fields: largest distance between predicted and reference core centres (y = 0 slice, both rings, 4 cores): t* 0.0: 0.001 R0, t* 3.9: 0.031 R0, t* 7.8: 0.056 R0, t* 11.7: 0.084 R0 -> within 0.1 R0 up to t* = 11.7 [.experiments/paper_ft/figures_v2/figure_numbers.json]
 
 ### Resolution and transfer
 
@@ -389,7 +394,7 @@ Relative L2 errors as fractions unless marked %. In regime = V1-V4, S1, S2; test
 - V3 vs V4 latent difference: median 0.26%, max 0.60% [.experiments/paper_ft/measurements/latents/superres.json]
 - V3 vs V4 exact field difference: median 0.65%, max 2.00% [.experiments/paper_ft/measurements/latents/superres.json]
 - E(u): T6 on 32^3 0.044, G1 on 64^3 0.045 [.experiments/paper_ft/eval/all/metrics.json]
-- O4 e_ring at t* = 5.83 (end of the O4 trajectory): MT-GINO 0.211, exact operator 0.0040 [.experiments/paper_ft/eval/exact_sub2/metrics.json] [.experiments/paper_ft/eval/all/metrics.json]
+- O4 e_ring at t* = 3.88 (end of the O4 trajectory): MT-GINO 0.133, exact operator 0.0017 [.experiments/paper_ft/eval/exact_sub2/metrics.json] [.experiments/paper_ft/eval/all/metrics.json]
 - O1 E(u): first frame 0.153, last frame 0.197 [.experiments/paper_ft/eval/all/metrics.json]
 - O3 E(u) mean 0.274 [.experiments/paper_ft/eval/all/metrics.json]
 

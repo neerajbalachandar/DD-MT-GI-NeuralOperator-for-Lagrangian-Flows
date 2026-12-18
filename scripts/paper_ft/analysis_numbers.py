@@ -52,11 +52,11 @@ def defects_table(adir):
     L = [r"\begin{table}[pos=t]", r"\centering",
          r"\caption{Structural defects of the learned operator (the exact regularised Biot--Savart operator has zero defect "
          r"in every row). Superposition, homogeneity and rotation: relative $L^2$ defects over the $32^3$ grid nodes, "
-         r"median and maximum over V1--V4, S1, S2 at frames 20, 90, 160; rotations about the ring axis through the "
+         r"median and maximum over the four validation pairs and the two in-regime test pairs at frames 20, 90, 160; rotations about the ring axis through the "
          r"circulation centroid, and $90^\circ$ about $x$ (ring axis across the box); the teacher-forced error on the same "
-         r"nodes is given for scale. Green's function $\partial\mathbf{u}_\theta/\partial\boldsymbol{\Gamma}_p$: S1 and S2 at "
+         r"nodes is given for scale. Green's function $\partial\mathbf{u}_\theta/\partial\boldsymbol{\Gamma}_p$: the two in-regime test pairs at "
          r"frames 20, 60, 100, 140, 64 particles each, queries at $\rho=r/\sigma_p\in[0.25,30]$ along 26 directions; medians "
-         r"inside and outside the near-field cut-off $\rho<r_c/\sigma=3$. Spectral response: S2 frame 60, "
+         r"inside and outside the near-field cut-off $\rho<r_c/\sigma=3$. Spectral response: the in-regime test pair with $d=1.25R_0$, frame 60, "
          r"$\boldsymbol{\Gamma}_p(1+\epsilon\cos ky_p)$, $k\in[0.5,40]$.}",
          r"\label{tab:defects}", r"\small", r"\begin{tabular}{llcccc}", r"\toprule"]
     if D:
@@ -364,27 +364,69 @@ def text_lines(paper_dir, eval_all=None):
 
     # --- rollouts
     Sm = {c: C.rollout_summary(ev[c]) for c in IN}
-    L += ["", "### Rollouts (in regime, V1-V4, S1, S2)", ""]
+    L += ["", "### Rollouts (in regime, V1-V4, S1, S2; cut at the paper's window)", ""]
     nt, nm = sum(Sm[c]["n_true"] for c in IN), sum(Sm[c]["n_matched"] for c in IN)
     first = [abs(Sm[c]["matches"][0][2] - Sm[c]["matches"][0][1]) / Sm[c]["matches"][0][1]
              for c in IN if Sm[c]["matches"] and Sm[c]["matches"][0][2] is not None]
     L.append(f"- pass-throughs matched: {nm} of {nt}; first event time error mean {100 * np.mean(first):.1f}%, "
              f"largest {100 * np.max(first):.1f}% {mj(E)}")
 
-    def core180(e, ids):
-        v = [float(C.arr(e[c]["rollout"]["core_ratio"])[180]) for c in ids
-             if c in e and len(C.arr(e[c]["rollout"]["core_ratio"])) > 180]
+    H = ev["_meta"].get("rollout_horizon_steps") or 180
+
+    def core_at(e, ids, k=None):
+        k = H if k is None else k
+        v = [float(C.arr(e[c]["rollout"]["core_ratio"])[k]) for c in ids
+             if c in e and len(C.arr(e[c]["rollout"]["core_ratio"])) > k]
         return float(np.median(v)) if v else float("nan")
+
+    def cmed(S_, key):
+        """Median VPT with censoring: values not reached in the window count at its end; '>=' if the median
+        involves a censored value."""
+        vals = sorted((S_[c][key], S_[c][key + "_never"]) for c in S_)
+        n = len(vals)
+        mid = [vals[n // 2]] if n % 2 else [vals[n // 2 - 1], vals[n // 2]]
+        m = float(np.mean([v for v, _ in mid]))
+        ncens = sum(1 for _, f in vals if f)
+        return (">=" if any(f for _, f in mid) else "") + f"{m:.1f}", ncens
+
     allc = [c for c in ev if not c.startswith("_")]
-    L.append(f"- median VPT_0.1 {np.median([Sm[c]['vpt0.1'] for c in IN]):.1f}, median VPT_0.25 "
-             f"{np.median([Sm[c]['vpt0.25'] for c in IN]):.1f} (t*); median core thickness ratio at step 180 "
-             f"{core180(ev, IN):.2f}; diverged {sum(Sm[c]['diverged'] for c in IN)}/{len(IN)} in regime, "
+    v1, n1 = cmed(Sm, "vpt0.1")
+    v25, n25 = cmed(Sm, "vpt0.25")
+    tend = float(np.median([Sm[c]["t_end"] for c in IN]))
+    L.append(f"- window: first {H} saved intervals (t* <= {tend:.1f} for these cases); median VPT_0.1 {v1} "
+             f"({n1}/{len(IN)} not reached within the window, counted at {tend:.1f}), median VPT_0.25 {v25} "
+             f"({n25}/{len(IN)} not reached) {mj(E)}")
+    L.append(f"- per case VPT_0.1 / VPT_0.25: " + ", ".join(
+        f"{('>=' if Sm[c]['vpt0.1_never'] else '')}{Sm[c]['vpt0.1']:.1f} / "
+        f"{('>=' if Sm[c]['vpt0.25_never'] else '')}{Sm[c]['vpt0.25']:.1f}" for c in IN) + " (V1-V4, S1, S2)")
+    D = {k: [float(C.arr(ev[c]["rollout"]["set_distance_over_R"])[k]) for c in IN] for k in (90, H)}
+    L.append(f"- in-regime means: D_90 {np.mean(D[90]):.3f}, D_{H} {np.mean(D[H]):.3f}; median core thickness ratio at "
+             f"interval {H} {core_at(ev, IN):.2f} {mj(E)}")
+    L.append(f"- diverged within the window: {sum(Sm[c]['diverged'] for c in IN)}/{len(IN)} in regime, "
              f"{sum(ev[c]['rollout'].get('diverged_at_step') is not None for c in allc)}/{len(allc)} over all cases {mj(E)}")
     if s12:
         S12 = {c: C.rollout_summary(s12[c]) for c in IN if c in s12}
-        L.append(f"- stages 1-2 only (S2CK) vs paper model: median core ratio at step 180 {core180(s12, IN):.2f} vs "
-                 f"{core180(ev, IN):.2f}; median VPT_0.1 {np.median([S12[c]['vpt0.1'] for c in S12]):.1f} vs "
-                 f"{np.median([Sm[c]['vpt0.1'] for c in IN]):.1f} {mj(P / 'eval' / 'stages12')} {mj(E)}")
+        L.append(f"- stages 1-2 only (S2CK) vs paper model: median core ratio at interval {H} {core_at(s12, IN):.2f} vs "
+                 f"{core_at(ev, IN):.2f}; median VPT_0.1 {cmed(S12, 'vpt0.1')[0]} vs {v1} "
+                 f"{mj(P / 'eval' / 'stages12')} {mj(E)}")
+    fp, fr = FN.get("fig_particles", {}).get("lower_ring_check"), FN.get("fig_rollout_fields", {}).get("core_check")
+    if fp:
+        L.append(f"- fig_particles, t* = {fp['tstar']:.1f} (interval {fp['step']}): predicted lower ring (ring "
+                 f"{fp['ring'] + 1}) {'is one closed ring' if fp['closed'] else 'is NOT one closed ring'} "
+                 f"({fp['components']} connected piece(s) at link length {fp['link_length_over_R0']:.3f} R0, largest "
+                 f"azimuthal gap {fp['max_azimuth_gap_deg']:.0f} deg); its core thickness ratio pred/true "
+                 f"{fp['core_ratio']:.2f} (reference ring {fp['components_reference']} piece(s)) {src(FNp)}")
+    if fr:
+        last = None
+        for r in fr["frames"]:
+            if r["max_dist_R0"] <= 0.1:
+                last = r
+            else:
+                break
+        L.append("- fig_rollout_fields: largest distance between predicted and reference core centres (y = 0 slice, "
+                 "both rings, 4 cores): " + ", ".join(f"t* {r['tstar']:.1f}: {r['max_dist_R0']:.3f} R0" for r in fr["frames"])
+                 + (f" -> within 0.1 R0 up to t* = {last['tstar']:.1f}" if last else " -> not within 0.1 R0 at any frame"))
+        L[-1] += f" {src(FNp)}"
 
     # --- resolution / transfer
     L += ["", "### Resolution and transfer", ""]

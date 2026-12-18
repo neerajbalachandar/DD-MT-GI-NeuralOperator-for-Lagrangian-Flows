@@ -41,7 +41,8 @@ LEG_H = 0.22                            # legend strip height (in)
 A = None
 NUMBERS = {}
 IN = list(C.ABLATION_CASES)
-STEPS_ROLLOUT = (0, 30, 60, 90, 120)    # fig_particles, fig_rollout_fields
+STEPS_ROLLOUT = (0, 30, 60, 90)         # fig_particles, fig_rollout_fields (round 3: within the 120-interval window)
+FRAMING_STEPS = (0, 30, 60, 90, 120)    # fig_particles camera extent: kept from round 2 (same zoom)
 HX, HZ = 1.8, 1.3                       # half extents of the field planes (R0) across / along the axis
 STREAM_COLOR = "#3A3A3A"
 
@@ -279,7 +280,11 @@ def s2_rollout_states():
     traj = np.load(Path(A.eval) / "trajectories" / f"{C.BY_ID['S2'][1]}.npz")
     if cache.is_file():
         d = np.load(cache)
-        return d["x"], d["g"], float(d["max_dev_vs_eval"])
+        st = [int(k) for k in d["steps"]]
+        if all(k in st for k in STEPS_ROLLOUT):
+            idx = [st.index(k) for k in STEPS_ROLLOUT]
+            dev_ = float(max(np.abs(d["x"][i] - traj["x_pred"][k]).max() for i, k in zip(idx, STEPS_ROLLOUT)))
+            return d["x"][idx], d["g"][idx], dev_
     model, dev = F.model_and_device()
     ck = torch.load(A.checkpoint, map_location="cpu", weights_only=False)
     integrator = (ck.get("train_config") or {}).get("integrator", "rk4")
@@ -297,6 +302,41 @@ def s2_rollout_states():
     cache.parent.mkdir(parents=True, exist_ok=True)
     np.savez(cache, x=X, g=G, steps=np.array(STEPS_ROLLOUT), max_dev_vs_eval=devmax)
     return X, G, devmax
+
+
+def core_centres(xr, zr, wy, centre, frac=0.25):
+    """Four vortex-core centres (absolute x, z) on the y = 0 slice: per sign of omega_y the two regions above
+    frac x max|omega_y| with the largest integrated |omega_y|, |omega|-weighted centroids."""
+    from scipy import ndimage
+    X, Z = np.meshgrid(centre[0] + xr, centre[1] + zr)
+    thr = frac * float(np.abs(wy).max())
+    out = []
+    for sgn in (1, -1):
+        w = np.clip(sgn * wy, 0, None)
+        lab, n = ndimage.label(w > thr)
+        if n == 0:
+            continue
+        mass = ndimage.sum(w, lab, index=np.arange(1, n + 1))
+        for j in np.argsort(mass)[::-1][:2]:
+            m = lab == j + 1
+            out.append((sgn, float((X[m] * w[m]).sum() / w[m].sum()), float((Z[m] * w[m]).sum() / w[m].sum())))
+    return out
+
+
+def match_cores(ref, pred):
+    """Distances (R0) of matched cores: per sign, the assignment with the least total distance."""
+    from itertools import permutations
+    d = []
+    for sgn in (1, -1):
+        a = [(x, z) for s_, x, z in ref if s_ == sgn]
+        b = [(x, z) for s_, x, z in pred if s_ == sgn]
+        if not a or len(a) != len(b):
+            d.append(float("inf"))
+            continue
+        best = min(permutations(range(len(b))), key=lambda p: sum(np.hypot(a[i][0] - b[j][0], a[i][1] - b[j][1])
+                                                                  for i, j in enumerate(p)))
+        d += [float(np.hypot(a[i][0] - b[j][0], a[i][1] - b[j][1])) / C.R0_NOMINAL for i, j in enumerate(best)]
+    return d
 
 
 def fig_rollout_fields(ev):
@@ -321,6 +361,21 @@ def fig_rollout_fields(ev):
         _, _, Rm = plane_fields(xm, gm, case.sigma[0], cm, model=model, exact=False)
         panels["model"].append((Rm["model"], seeds_for(rings_of(Xm[i], None, labels), cm)))
     hi = float(max(np.percentile(np.abs(p[0][1]), 99.5) for v in panels.values() for p in v))
+    centres = {"reference": [], "model": []}
+    for i, k in enumerate(STEPS_ROLLOUT):
+        x, _, _ = case.frame(k)
+        xn = x.cpu().numpy()
+        c = (float(xn[:, 0].mean()), float(xn[:, 2].mean()))
+        cm = (float(Xm[i][:, 0].mean()), float(Xm[i][:, 2].mean()))
+        centres["reference"].append(core_centres(xr, zr, panels["reference"][i][0][1], c))
+        centres["model"].append(core_centres(xr, zr, panels["model"][i][0][1], cm))
+    check = []
+    for i, k in enumerate(STEPS_ROLLOUT):
+        d_ = match_cores(centres["reference"][i], centres["model"][i])
+        check.append({"step": k, "tstar": float(tt[k]), "max_dist_R0": float(np.max(d_)),
+                      "dists_R0": [float(v) for v in d_],
+                      "cores_reference": [[round(v, 4) for v in p] for p in centres["reference"][i]],
+                      "cores_model": [[round(v, 4) for v in p] for p in centres["model"][i]]})
     l, r_, b, t_, gap = 0.46, 0.60, 0.43, 0.04, 0.05
     n = len(STEPS_ROLLOUT)
     aw = (WF - l - r_ - (n - 1) * gap) / n
@@ -341,7 +396,12 @@ def fig_rollout_fields(ev):
                                      "omega_range_Gamma1_over_R0sq": hi,
                                      "model_rollout_max_position_deviation_vs_evaluation": devmax,
                                      "reference": "exact (Winckelmans direct sum) field of the FLOWVPM particles",
-                                     "model": "decoded by MT-GINO from its own rollout particles (frame 0 start)"}
+                                     "model": "decoded by MT-GINO from its own rollout particles (frame 0 start)",
+                                     "core_check": {"method": "y = 0 slice; regions |omega_y| > 0.25 max per sign, "
+                                                    "two largest (by integrated |omega_y|) per sign = 4 cores; "
+                                                    "|omega|-weighted centroids in absolute (x, z); predicted and "
+                                                    "reference cores of each sign matched by least total distance",
+                                                    "frames": check}}
 
 
 def fig_particles(ev):
@@ -352,10 +412,12 @@ def fig_particles(ev):
     case = F.load_case("S2")
     steps = list(STEPS_ROLLOUT)
     xt, xp = d["x_true"][steps], d["x_pred"][steps]
+    fs = list(FRAMING_STEPS)
     src = Path(A.out) / "data" / "fig_particles_input.npz"
     src.parent.mkdir(parents=True, exist_ok=True)
     np.savez(src, x_ref=xt, x_model=xp, labels=d["labels"], centroid=xt.mean(1),
-             sigma=float(case.sigma[0].float().mean()), width_in=WF, dpi=600)
+             sigma=float(case.sigma[0].float().mean()), width_in=WF, dpi=600,
+             frame_x_ref=d["x_true"][fs], frame_x_model=d["x_pred"][fs], frame_centroid=d["x_true"][fs].mean(1))
     env = dict(os.environ)
     if A.pyvista_path:
         env["PYVISTA_PATH"] = A.pyvista_path
@@ -368,10 +430,71 @@ def fig_particles(ev):
     tt = C.tstar(ev["S2"]["rollout"]["time"])
     NUMBERS["fig_particles"] = {"case": "S2", "steps": steps, "tstar": [float(tt[k]) for k in steps],
                                 "renderer": "PyVista (VTK) off-screen, parallel projection, 30 deg elevation",
-                                "sphere_radius": "0.3 sigma", "dpi": 600, "width_in": WF}
+                                "sphere_radius": "0.3 sigma", "dpi": 600, "width_in": WF,
+                                "camera_extent_from_steps": fs,
+                                "lower_ring_check": lower_ring_check(ev, d, steps[-1], tt)}
+
+
+def ring_pieces(p, link):
+    """Connected pieces of a particle set (pairs closer than link), sizes sorted, and the largest azimuthal gap
+    (deg) about the set's own axis (z through its centroid)."""
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
+    pairs = cKDTree(p).query_pairs(link, output_type="ndarray")
+    from scipy.sparse import coo_matrix
+    n = len(p)
+    A_ = coo_matrix((np.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])), shape=(n, n))
+    nc, lab = connected_components(A_, directed=False)
+    sizes = sorted(np.bincount(lab).tolist(), reverse=True)
+    c = p.mean(0)
+    phi = np.sort(np.degrees(np.arctan2(p[:, 1] - c[1], p[:, 0] - c[0])))
+    gap = float(max(np.max(np.diff(phi)), 360.0 - (phi[-1] - phi[0])))
+    return sizes, gap
+
+
+def lower_ring_check(ev, d, step, tt):
+    """Is the predicted lower ring at `step` still one closed ring?  Pieces = connected components of its
+    particles with link length 3 x the median nearest-neighbour distance of that ring at step 0 (reference);
+    pieces smaller than 1 % of the ring are ignored; closed = one piece and largest azimuthal gap < 20 deg."""
+    from scipy.spatial import cKDTree
+    lab = d["labels"].astype(int)
+    xp, xt = d["x_pred"][step], d["x_true"][step]
+    k = int(np.argmin([xp[lab == r][:, 2].mean() for r in range(lab.max() + 1)]))
+    p0 = d["x_true"][0][lab == k]
+    link = 3.0 * float(np.median(cKDTree(p0).query(p0, k=2)[0][:, 1]))
+    sz, gap = ring_pieces(xp[lab == k], link)
+    szt, gapt = ring_pieces(xt[lab == k], link)
+    major = [v for v in sz if v >= 0.01 * (lab == k).sum()]
+    majort = [v for v in szt if v >= 0.01 * (lab == k).sum()]
+    ro = ev["S2"]["rollout"]
+    cr = float(C.arr(ro["ring_core_pred"])[step][k] / C.arr(ro["ring_core_true"])[step][k])
+    R0 = float(ro["R0"])
+    return {"step": step, "tstar": float(tt[step]), "ring": k, "closed": bool(len(major) == 1 and gap < 20.0),
+            "components": len(major), "piece_sizes": sz[:5], "max_azimuth_gap_deg": gap,
+            "components_reference": len(majort), "max_azimuth_gap_deg_reference": gapt,
+            "link_length_over_R0": link / R0, "core_ratio": cr,
+            "core_ratio_all_rings_mean": float(C.arr(ro["core_ratio"])[step])}
 
 
 # ----------------------------------------------------------------------------------------------- error growth
+def fit_log_ylim(ax, t_from=0.0, pad=1.4):
+    """Log y limits fitted to everything drawn for t* > t_from (lines, bands, threshold lines); D and e_ring use
+    t_from = 0.5 so that the first few intervals (errors near 1e-5 just after the start) do not set the scale."""
+    vals = []
+    for li in ax.get_lines():
+        x, y = np.asarray(li.get_xdata(), float), np.asarray(li.get_ydata(), float)
+        if len(x) == 2 and x[0] == 0 and x[1] == 1:              # axhline (axes-fraction x)
+            vals.append(y[:1]); continue
+        vals.append(y[(x > t_from) & np.isfinite(y)])
+    for col in ax.collections:
+        for path in col.get_paths():
+            v = path.vertices
+            vals.append(v[v[:, 0] > t_from, 1])
+    v = np.concatenate(vals)
+    v = v[np.isfinite(v) & (v > 0)]
+    ax.set_ylim(v.min() / pad, v.max() * pad)
+
+
 def fig_error_growth(ev, ex):
     ids = [c for c in IN if c in ev]
     t = F.tstar_of(ev, ids[0])
@@ -388,26 +511,34 @@ def fig_error_growth(ev, ex):
             if ex:
                 F.band(ax, F.tstar_of(ex, ids[0]), F.stack(ex, ids, lambda ro: C.arr(ro["set_distance_over_R"])),
                        C.EXACT_COLOR, ls="--")
-            ax.set_yscale("log"); C.log_decades(ax); ax.set_ylim(1e-3, None)
+            ax.set_yscale("log"); C.log_decades(ax); fit_log_ylim(ax, t_from=0.5)
         elif key == "ring":
-            F.band(ax, t, F.stack(ev, ids, C.e_ring), C.MODEL_COLOR)
+            Mr = F.stack(ev, ids, C.e_ring)
+            F.band(ax, t, Mr, C.MODEL_COLOR)
             F.band(ax, t, F.stack(ev, ids, lambda ro: C.e_ring(ro, True)), C.PERSIST_COLOR, ls=":")
             if ex:
                 F.band(ax, F.tstar_of(ex, ids[0]), F.stack(ex, ids, C.e_ring), C.EXACT_COLOR, ls="--")
-            for eps, el in ((0.1, r"VPT$_{0.1}$"), (0.25, r"VPT$_{0.25}$")):
+            with np.errstate(all="ignore"):
+                med = np.nanmedian(Mr, 0)
+            shown = {}
+            for eps, el, dy, va in ((0.1, r"VPT$_{0.1}$", -2.5, "center"), (0.25, r"VPT$_{0.25}$", 2.5, "center")):
+                shown[eps] = bool(np.nanmax(med) > eps)          # threshold reached by the median in the window
+                if not shown[eps]:
+                    continue
                 ax.axhline(eps, color="k", ls=":", lw=C.LW_REF)
-                ax.annotate(el, (1.0, eps), xycoords=("axes fraction", "data"), xytext=(2, 0),
-                            textcoords="offset points", va="center", ha="left", fontsize=7, annotation_clip=False)
-            ax.set_yscale("log"); C.log_decades(ax); ax.set_ylim(1e-4, None)
+                ax.annotate(el, (1.0, eps), xycoords=("axes fraction", "data"), xytext=(2, dy),
+                            textcoords="offset points", va=va, ha="left", fontsize=7, annotation_clip=False)
+            NUMBERS.setdefault("fig_error_growth", {})["vpt_threshold_drawn"] = {str(k): v for k, v in shown.items()}
+            ax.set_yscale("log"); C.log_decades(ax); fit_log_ylim(ax, t_from=0.5)
         else:
             F.band(ax, t, F.stack(ev, ids, lambda ro: C.arr(ro["core_ratio"])), C.MODEL_COLOR)
             if ex:
                 F.band(ax, F.tstar_of(ex, ids[0]), F.stack(ex, ids, lambda ro: C.arr(ro["core_ratio"])),
                        C.EXACT_COLOR, ls="--")
             ax.axhline(1.0, color="k", lw=C.LW_REF)
-            ax.set_yscale("log")
-            top = max(np.nanmax(li.get_ydata()) for li in ax.get_lines() if len(li.get_ydata()) > 2)
-            ticks = [v for v in (1, 2, 5, 10) if v <= max(2.0, top * 1.05)]
+            ax.set_yscale("log"); fit_log_ylim(ax, pad=1.08)
+            lo_, hi_ = ax.get_ylim()
+            ticks = [v for v in (0.5, 1, 2, 5, 10) if lo_ <= v <= hi_]
             ax.yaxis.set_major_locator(FixedLocator(ticks)); ax.yaxis.set_minor_locator(NullLocator())
             ax.yaxis.set_major_formatter(ScalarFormatter()); ax.yaxis.set_minor_formatter(NullFormatter())
         ax.set_xlabel(r"$t^*$"); ax.set_ylabel(lab); ax.set_xlim(t[0], t[-1])
@@ -536,8 +667,9 @@ def fig_interp(adir):
     aw = W3 - l - r_
     rect = [(l, b, aw, ah)]
     hgt = b + ah + t_
-    style = {"omega": ("#D55E00", "-", "o", r"$\boldsymbol{\omega}$"), "u": (C.MODEL_COLOR, "-", "o", r"$\mathbf{u}$"),
-             "u_far": ("#56B4E9", "--", "s", r"$\mathbf{u}_{\mathrm{far}}$"), "psi": ("#009E73", "-", "^", r"$\boldsymbol{\psi}$")}
+    # probe colours avoid the MT-GINO blue and the black of 'exact' (the legend strip is shared with (b), (c))
+    style = {"omega": ("#E69F00", "-", "o", r"$\boldsymbol{\omega}$"), "u": ("#A50F15", "-", "o", r"$\mathbf{u}$"),
+             "u_far": ("#E8747C", "--", "s", r"$\mathbf{u}_{\mathrm{far}}$"), "psi": ("#009E73", "-", "^", r"$\boldsymbol{\psi}$")}
     fig, (a,) = fixed_fig(W3, hgt, rect)
     layers = P["layers"]
     xs = np.arange(len(layers))
@@ -734,7 +866,8 @@ def main():
         for k in ("fig_fields", "fig_windows", "fig_cost", "figA_training", "fig_interp"):   # replaced in round 2
             if k in NUMBERS:
                 NUMBERS[f"{k}_round1"] = NUMBERS[k]
-    jobs = {"fig_fields": lambda: fig_fields(ev), "fig_rings": lambda: fig_rings(ev, ex),
+    ev_full = C.load_eval(A.eval, horizon=None)       # fig_fields: second true pass-through at t* = 15.9
+    jobs = {"fig_fields": lambda: fig_fields(ev_full), "fig_rings": lambda: fig_rings(ev, ex),
             "fig_particles": lambda: fig_particles(ev), "fig_rollout_fields": lambda: fig_rollout_fields(ev),
             "fig_error_growth": lambda: fig_error_growth(ev, ex), "fig_windows": lambda: fig_windows(A.windows),
             "fig_cost": lambda: fig_cost(A.timing), "fig_interp": lambda: fig_interp(A.analysis),

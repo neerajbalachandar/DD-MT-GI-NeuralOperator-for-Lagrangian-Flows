@@ -1,0 +1,35 @@
+\begin{table}[pos=t]
+\centering
+\caption{Ablations and baselines, means over the four validation pairs and the two in-regime test pairs. Operator block: teacher-forced errors. Dynamics block (rollouts over the first 120 saved intervals, $t^*\le15.5$): divergences out of six, then means over the rollouts that did not diverge ($D_{90}$: set distance$/R_0$ after 90 intervals; $e_{\mathrm{ring}}(10)$; VPT$_{0.1}$, counted as 15.5 and marked $\geq$ if a rollout does not exceed the threshold within the window). Bold: best value per column among the rows trained with the same pipeline as \texttt{MT-GINO}. Inference-time variants use the \texttt{MT-GINO} operator unchanged (operator block --). The grid-only operator (stages 1--2 with the particle and dynamics losses off) has no particle outputs or dynamics (its grid columns only); the particle-only model (stages 1--3 with the grid losses off) has an untrained grid head (grid columns --). Both single-task models were trained against the exact grid vorticity, the other rows against the FLOWVPM one.}
+\label{tab:ablation}
+\small
+\begin{tabular}{lccccccc}
+\toprule
+ & \multicolumn{3}{c}{Operator (teacher-forced)} & \multicolumn{4}{c}{Dynamics (rollout)}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}
+Variant & $\mathcal{E}(\mathbf{u})$ & $\mathcal{E}(\boldsymbol{\omega})$ & $\mathcal{E}(\nabla\mathbf{u})$ & div. & $D_{90}$ & $e_{\mathrm{ring}}(10)$ & VPT$_{0.1}$\\
+\midrule
+\texttt{MT-GINO} & 0.0550 & \textbf{0.0714} & 0.0339 & 0/6 & 0.125 & 0.134 & $\geq$9.2\\
+\texttt{MT-GINO}, 3 seeds (mean $\pm$ s.d.) & 0.056 $\pm$ 0.0005 & 0.070 $\pm$ 0.001 & 0.034 $\pm$ 0.0004 & 0/18 & 0.16 $\pm$ 0.02 & 0.18 $\pm$ 0.05 & $\geq$8.4 $\pm$ 0.6\\
+\midrule
+Persistence & -- & -- & -- & -- & 4.05 & 3.97 & 0.3\\
+Exact operator, same integrator & 0 & 0 & 0 & 0/6 & 0.0220 & 0.00622 & $\geq$15.5\\
+No learned residual & -- & -- & -- & 0/6 & 0.118 & 0.139 & 8.4\\
+No relaxation & -- & -- & -- & 6/6 & div. & div. & div.\\
+1 RK4 substep & -- & -- & -- & 0/6 & \textbf{0.117} & 0.109 & \textbf{9.7}\\
+4 RK4 substeps & -- & -- & -- & 0/6 & 0.120 & 0.137 & 9.1\\
++ impulse projection & -- & -- & -- & 0/6 & 0.156 & 0.179 & $\geq$8.5\\
+\midrule
+Stage 1 only & 0.0603 & 0.0783 & 0.0488 & 0/6 & 0.159 & 0.0972 & 8.6\\
+Stages 1--2 only & 0.0535 & 0.0744 & 0.0351 & 0/6 & 0.140 & 0.112 & 10.4\\
+\midrule
+Retrained: no near-field kernel & 0.0757 & 0.147 & 0.126 & 0/6 & 0.228 & 0.242 & 7.0\\
+Retrained: mean-reduction encoder & 0.157 & 0.0861 & 0.0453 & 0/6 & 0.445 & 0.531 & 2.5\\
+Retrained: absolute frame (same latent grid) & 0.0971 & 0.0746 & 0.0365 & 0/6 & 0.121 & \textbf{0.104} & 8.3\\
+Retrained: $\widehat{\nabla\mathbf{u}}^{\top}\boldsymbol{\Gamma}$ stretching & \textbf{0.0542} & 0.0751 & 0.0359 & 3/6 & 0.232 & 0.217 & 7.5\\
+\midrule
+Retrained: particle-only (no grid losses) & -- & -- & \textbf{0.0269} & 0/6 & 0.160 & 0.145 & 9.6\\
+Retrained: grid-only (stages 1--2, no particle or dynamics losses) & 0.0432 & 0.0452 & -- & -- & -- & -- & --\\
+\bottomrule
+\end{tabular}
+\end{table}
